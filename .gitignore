@@ -1,0 +1,8 @@
+# local settings
+.env
+# private keys (scripts/keys.sh)
+keys/
+# build output
+build/
+.task/
+.DS_Store

@@ -1,0 +1,2 @@
+# some sources of EDK2 have CRLF line endings, which the patches must keep
+*.patch -text

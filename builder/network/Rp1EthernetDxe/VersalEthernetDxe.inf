@@ -1,0 +1,41 @@
+## @file
+#  For the test only: the driver of the Raspberry Pi 5 for the same controller in an emulated board
+#
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+[Defines]
+  INF_VERSION    = 0x0001001B
+  BASE_NAME      = VersalEthernetDxe
+  FILE_GUID      = e1b8a0f4-3f0c-4b53-9d0e-c64c3a5f7d21
+  MODULE_TYPE    = UEFI_DRIVER
+  VERSION_STRING = 1.0
+  ENTRY_POINT    = GemEntry
+
+[Sources]
+  Gem.c
+  Gem.h
+  Versal.c
+  Snp.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  DevicePathLib
+  DxeServicesTableLib
+  IoLib
+  MemoryAllocationLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+  UefiLib
+
+[Protocols]
+  gEfiAdapterInformationProtocolGuid  ## BY_START
+  gEfiDevicePathProtocolGuid          ## BY_START
+  gEfiSimpleNetworkProtocolGuid       ## BY_START
+
+[Guids]
+  gEfiAdapterInfoMediaStateGuid       ## PRODUCES

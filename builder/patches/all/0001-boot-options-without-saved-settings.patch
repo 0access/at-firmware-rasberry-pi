@@ -1,0 +1,111 @@
+diff --git a/Platform/RaspberryPi/Library/PlatformBootManagerLib/PlatformBm.c b/Platform/RaspberryPi/Library/PlatformBootManagerLib/PlatformBm.c
+index 68587da..aaba5d0 100644
+--- a/Platform/RaspberryPi/Library/PlatformBootManagerLib/PlatformBm.c
++++ b/Platform/RaspberryPi/Library/PlatformBootManagerLib/PlatformBm.c
+@@ -767,9 +767,13 @@ BootDiscoveryPolicyHandler (
+                   &Size,
+                   &DiscoveryPolicyOld
+                   );
+-  if ((Status == EFI_NOT_FOUND) || (DiscoveryPolicyOld != DiscoveryPolicy)) {
+-    EfiBootManagerRefreshAllBootOption();
++  //
++  // Refresh on every boot: this removes the network boot options of another board
++  // (they contain its MAC address) and adds those of this one.
++  //
++  EfiBootManagerRefreshAllBootOption ();
+ 
++  if ((Status == EFI_NOT_FOUND) || (DiscoveryPolicyOld != DiscoveryPolicy)) {
+     Status = gRT->SetVariable (
+                     BOOT_DISCOVERY_POLICY_OLD_VAR,
+                     &gBootDiscoveryPolicyMgrFormsetGuid,
+@@ -896,38 +900,26 @@ PlatformBootManagerUnableToBoot (
+   EFI_BOOT_MANAGER_LOAD_OPTION BootManagerMenu;
+   UINTN                        Index;
+   EFI_BOOT_MANAGER_LOAD_OPTION *BootOptions;
+-  UINTN                        OldBootOptionCount;
+-  UINTN                        NewBootOptionCount;
+-
+-  //
+-  // Record the total number of boot configured boot options
+-  //
+-  BootOptions = EfiBootManagerGetLoadOptions (&OldBootOptionCount,
+-                  LoadOptionTypeBoot);
+-  EfiBootManagerFreeLoadOptions (BootOptions, OldBootOptionCount);
+-
+-  //
+-  // Connect all devices, and regenerate all boot options
+-  //
+-  EfiBootManagerConnectAll ();
+-  EfiBootManagerRefreshAllBootOption ();
+-
+-  //
+-  // Record the updated number of boot configured boot options
+-  //
+-  BootOptions = EfiBootManagerGetLoadOptions (&NewBootOptionCount,
+-                  LoadOptionTypeBoot);
+-  EfiBootManagerFreeLoadOptions (BootOptions, NewBootOptionCount);
++  UINTN                        BootOptionCount;
+ 
+   //
+-  // If the number of configured boot options has changed, reboot
+-  // the system so the new boot options will be taken into account
+-  // while executing the ordinary BDS bootflow sequence.
++  // Nothing has started. Keep looking for devices (a USB network adapter can take a while) and
++  // trying the boot options, until something starts or somebody presses a key. Do not restart for
++  // new boot options: they are lost when the firmware was loaded over the network.
+   //
+-  if (NewBootOptionCount != OldBootOptionCount) {
+-    DEBUG ((DEBUG_WARN, "%a: rebooting after refreshing all boot options\n",
+-      __func__));
+-    gRT->ResetSystem (EfiResetCold, EFI_SUCCESS, 0, NULL);
++  AsciiPrint ("\nNothing to start yet, trying again. Press any key for the menu.\n");
++  while (gST->ConIn == NULL || EFI_ERROR (gST->ConIn->ReadKeyStroke (gST->ConIn, &Key))) {
++    EfiBootManagerConnectAll ();
++    EfiBootManagerRefreshAllBootOption ();
++    BootOptions = EfiBootManagerGetLoadOptions (&BootOptionCount, LoadOptionTypeBoot);
++    for (Index = 0; Index < BootOptionCount; Index++) {
++      if ((BootOptions[Index].Attributes & LOAD_OPTION_ACTIVE) != 0 &&
++          (BootOptions[Index].Attributes & LOAD_OPTION_CATEGORY) == LOAD_OPTION_CATEGORY_BOOT) {
++        EfiBootManagerBoot (&BootOptions[Index]);
++      }
++    }
++    EfiBootManagerFreeLoadOptions (BootOptions, BootOptionCount);
++    gBS->Stall (1000000);
+   }
+ 
+   //
+@@ -938,34 +930,6 @@ PlatformBootManagerUnableToBoot (
+   if (EFI_ERROR (Status)) {
+     return;
+   }
+-  //
+-  // Normally BdsDxe does not print anything to the system console, but this is
+-  // a last resort -- the end-user will likely not see any DEBUG messages
+-  // logged in this situation.
+-  //
+-  // AsciiPrint() will NULL-check gST->ConOut internally. We check gST->ConIn
+-  // here to see if it makes sense to request and wait for a keypress.
+-  //
+-  if (gST->ConIn != NULL) {
+-    AsciiPrint (
+-      "%a: No bootable option or device was found.\n"
+-      "%a: Press any key to enter the Boot Manager Menu.\n",
+-      gEfiCallerBaseName,
+-      gEfiCallerBaseName);
+-    Status = gBS->WaitForEvent (1, &gST->ConIn->WaitForKey, &Index);
+-    ASSERT_EFI_ERROR (Status);
+-    ASSERT (Index == 0);
+-
+-    //
+-    // Drain any queued keys.
+-    //
+-    while (!EFI_ERROR (gST->ConIn->ReadKeyStroke (gST->ConIn, &Key))) {
+-      //
+-      // just throw away Key
+-      //
+-    }
+-  }
+-
+   for (;;) {
+     EfiBootManagerBoot (&BootManagerMenu);
+   }

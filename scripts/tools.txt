@@ -1,0 +1,14 @@
+# Command-line tools, pinned for the devcontainer and CI (scripts/tools.sh install --pinned).
+# To update one, change its version and run: scripts/tools.sh checksums
+# On a Mac, task tools:install uses Homebrew with the formula in the last column.
+#
+# Placeholders in the URL: {version} the tag, {v} without prefix, {arch} amd64|arm64, {xarch} x86_64|aarch64,
+# {carch} x86_64|arm64. Kind: binary (the download is the tool), archive (tar with the tool inside), pip.
+#
+# name version kind github-repository url sha256-amd64 sha256-arm64 homebrew
+task v3.55.0 archive go-task/task https://github.com/go-task/task/releases/download/{version}/task_linux_{arch}.tar.gz 82ed42072d958476ee5da1619366bcc6bff06cc567eb1403e83be3b03a21dd03 6dadcfe592c04b1ac4cbb3175cf4388a61e01359ce699164a2ddf441a50d36db go-task
+shellcheck v0.12.0 archive koalaman/shellcheck https://github.com/koalaman/shellcheck/releases/download/{version}/shellcheck-{version}.linux.{xarch}.tar.xz 28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754 ce1d8583a588c1065afc6808ee2d80746d463228323281e625300b3c5df35491 shellcheck
+hadolint v2.17.0 binary hadolint/hadolint https://github.com/hadolint/hadolint/releases/download/{version}/hadolint-linux-{carch} f6b18723466c74b16396a3d9a7018a7822592978a7246ddb6f4e2de1357706b3 10253e832d05a2a0abeae267260d2b046517b7e6249340f55672b6eb300f6ecf hadolint
+actionlint v1.7.12 archive rhysd/actionlint https://github.com/rhysd/actionlint/releases/download/{version}/actionlint_{v}_linux_{arch}.tar.gz 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8 325e971b6ba9bfa504672e29be93c24981eeb1c07576d730e9f7c8805afff0c6 actionlint
+yamllint v1.38.0 pip adrienverge/yamllint yamllint=={v} - - yamllint
+docker-buildx v0.39.1 binary docker/buildx https://github.com/docker/buildx/releases/download/{version}/buildx-{version}.linux-{arch} 903090816da68f8bc1a2ff5346dd163a5adacfce4548d003c75df42cd47a9bf4 05c88e0f9152825e609a1cdb391faf14d5f94d23d071eaecb87bae69d98da8b8 docker-buildx

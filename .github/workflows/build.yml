@@ -1,0 +1,93 @@
+# Checks the repository, then builds and tests the firmware of every board. The zip files are artifacts of the
+# workflow run; a tag (v*) also puts them in a GitHub release.
+name: build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the pinned tools, the same as in the devcontainer
+        run: |
+          scripts/tools.sh install --pinned
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: task validate
+      - run: tests/unit.sh
+
+  build:
+    needs: validate
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [rpi3, rpi4, rpi5]
+    name: ${{ matrix.board }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    env:
+      BOARD: ${{ matrix.board }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # git describe needs the tags
+      - run: scripts/firmware.sh build "$BOARD"
+      - run: tests/files.sh "$BOARD"
+      - name: Start it in an emulator
+        if: matrix.board == 'rpi3' # the emulator cannot do this for the other boards: docs/boards.md
+        run: tests/boot.sh
+      - name: Name the manifest after the board
+        run: |
+          mkdir dist
+          cp "build/$BOARD/release/"*.zip dist/
+          cp "build/$BOARD/release/firmware.json" "dist/$BOARD.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.board }}
+          path: dist/
+
+  emulator:
+    needs: validate
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/firmware.sh build-emulator
+      - run: tests/netboot.sh
+      - run: tests/secureboot.sh
+      - run: tests/tpm.sh
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [build, emulator]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: release
+          merge-multiple: true
+      - name: GitHub release with the firmware
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" release/* --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes

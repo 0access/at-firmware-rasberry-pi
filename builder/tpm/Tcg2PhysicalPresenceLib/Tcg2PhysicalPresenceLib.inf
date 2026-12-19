@@ -1,0 +1,18 @@
+## @file
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+[Defines]
+  INF_VERSION    = 0x0001001B
+  BASE_NAME      = Tcg2PhysicalPresenceLib
+  FILE_GUID      = 94c1f7e3-2a6d-4b58-a0e9-d3751b8c4f60
+  MODULE_TYPE    = DXE_DRIVER
+  VERSION_STRING = 1.0
+  LIBRARY_CLASS  = Tcg2PhysicalPresenceLib|DXE_DRIVER
+
+[Sources]
+  Tcg2PhysicalPresenceLib.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  SecurityPkg/SecurityPkg.dec

@@ -1,0 +1,8 @@
+*
+!boards/
+!builder/
+!LICENSE
+# for the devcontainer
+!scripts/lib.sh
+!scripts/tools.sh
+!scripts/tools.txt

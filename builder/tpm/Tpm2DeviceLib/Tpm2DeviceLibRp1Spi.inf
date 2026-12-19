@@ -1,0 +1,37 @@
+## @file
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+[Defines]
+  INF_VERSION    = 0x0001001B
+  BASE_NAME      = Tpm2DeviceLibRp1Spi
+  FILE_GUID      = b3a4f8d6-0c1e-4b57-8d2f-94e6a7c05b38
+  MODULE_TYPE    = DXE_DRIVER
+  VERSION_STRING = 1.0
+  LIBRARY_CLASS  = Tpm2DeviceLib|DXE_DRIVER
+
+[Sources]
+  Rp1Spi.c
+  Tis.c
+  Tis.h
+
+[Packages]
+  MdePkg/MdePkg.dec
+  SecurityPkg/SecurityPkg.dec
+  Silicon/Broadcom/Bcm27xx/Bcm27xx.dec
+  Silicon/RaspberryPi/RpiSiliconPkg/RpiSiliconPkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  IoLib
+  PcdLib
+  PciSegmentLib
+  TimerLib
+
+[Pcd]
+  gEfiSecurityPkgTokenSpaceGuid.PcdTpm2HashMask
+
+# The PCI controller is on from the moment that this exists
+[Depex]
+  gEfiPciHostBridgeResourceAllocationProtocolGuid

@@ -1,0 +1,90 @@
+# Tasks for this repository: https://taskfile.dev
+#
+#   task --list                  all tasks with a description
+#   task <name> -- <arguments>   arguments after "--" are passed to the script
+#
+# The tasks call the scripts in scripts/ and tests/, which can also be run directly. Settings: .env
+version: "3"
+
+tasks:
+  default:
+    desc: List the tasks
+    silent: true
+    cmds:
+      - task --list
+
+  validate:
+    desc: Check the scripts, YAML files, Dockerfiles and GitHub Actions
+    cmds:
+      - shellcheck -x scripts/*.sh tests/*.sh builder/*.sh
+      - yamllint --strict .
+      - hadolint --failure-threshold error builder/Dockerfile tests/Dockerfile .devcontainer/Dockerfile
+      - actionlint
+
+  tools:check:
+    desc: Show which command-line tools are installed
+    cmds:
+      - scripts/tools.sh check
+
+  tools:install:
+    desc: "Install the missing tools (Mac: Homebrew; Linux: pinned versions). Usage: task tools:install -- [--pinned]"
+    cmds:
+      - scripts/tools.sh install {{.CLI_ARGS}}
+
+  test:unit:
+    desc: Check the pins and the board definitions; takes a second
+    cmds:
+      - tests/unit.sh
+
+  test:files:
+    desc: "Check the files of a build. Usage: task test:files -- <board> [debug][-secure-boot][-signed-boot][-tpm]"
+    cmds:
+      - tests/files.sh {{.CLI_ARGS}}
+
+  test:boot:
+    desc: Start the Raspberry Pi 3 build in an emulator, up to the boot prompt
+    cmds:
+      - tests/boot.sh
+
+  test:netboot:
+    desc: Test the network boot in an emulator
+    cmds:
+      - scripts/firmware.sh build-emulator
+      - tests/netboot.sh
+
+  test:secureboot:
+    desc: Test Secure Boot in an emulator
+    cmds:
+      - scripts/firmware.sh build-emulator
+      - tests/secureboot.sh
+
+  test:tpm:
+    desc: Test the support for a TPM with an emulated one
+    cmds:
+      - scripts/firmware.sh build-emulator
+      - tests/tpm.sh
+
+  keys:create:
+    desc: Make the keys for Secure Boot and signed boot, in keys/ (not in Git)
+    cmds:
+      - scripts/keys.sh create
+
+  keys:sign:
+    desc: "Sign an EFI program for Secure Boot. Usage: task keys:sign -- <in.efi> <out.efi>"
+    cmds:
+      - scripts/keys.sh sign {{.CLI_ARGS}}
+
+  firmware:list:
+    desc: List the boards
+    cmds:
+      - scripts/firmware.sh list
+
+  firmware:build:
+    desc: "Build the firmware of a board. Usage: task firmware:build -- <board> [debug] [secure-boot] [signed-boot] [tpm]"
+    cmds:
+      - scripts/firmware.sh build {{.CLI_ARGS}}
+
+  clean:
+    desc: Remove the build output (build/)
+    cmds:
+      - rm -rf build

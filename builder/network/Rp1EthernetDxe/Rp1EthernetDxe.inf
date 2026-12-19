@@ -1,0 +1,45 @@
+## @file
+#  The Ethernet port of the Raspberry Pi 5
+#
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+[Defines]
+  INF_VERSION    = 0x0001001B
+  BASE_NAME      = Rp1EthernetDxe
+  FILE_GUID      = 0c2f6d1b-52d7-4a9d-8a47-6e1b7d9f3c05
+  MODULE_TYPE    = UEFI_DRIVER
+  VERSION_STRING = 1.0
+  ENTRY_POINT    = GemEntry
+
+[Sources]
+  Gem.c
+  Gem.h
+  Rp1.c
+  Snp.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  Platform/RaspberryPi/RaspberryPi.dec
+  Silicon/RaspberryPi/RpiSiliconPkg/RpiSiliconPkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  DevicePathLib
+  IoLib
+  MemoryAllocationLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+  UefiLib
+
+[Protocols]
+  gEfiAdapterInformationProtocolGuid  ## BY_START
+  gEfiDevicePathProtocolGuid          ## BY_START
+  gEfiSimpleNetworkProtocolGuid       ## BY_START
+  gEfiPciIoProtocolGuid               ## TO_START
+  gRaspberryPiFirmwareProtocolGuid    ## TO_START
+  gRp1BusProtocolGuid                 ## TO_START
+
+[Guids]
+  gEfiAdapterInfoMediaStateGuid       ## PRODUCES

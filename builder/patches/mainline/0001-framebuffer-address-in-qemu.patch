@@ -1,0 +1,13 @@
+diff --git a/Platform/RaspberryPi/Drivers/RpiFirmwareDxe/RpiFirmwareDxe.c b/Platform/RaspberryPi/Drivers/RpiFirmwareDxe/RpiFirmwareDxe.c
+index 61798a0..3c83745 100644
+--- a/Platform/RaspberryPi/Drivers/RpiFirmwareDxe/RpiFirmwareDxe.c
++++ b/Platform/RaspberryPi/Drivers/RpiFirmwareDxe/RpiFirmwareDxe.c
+@@ -1039,7 +1039,7 @@ RpiFirmwareAllocFb (
+   }
+ 
+   *Pitch = Cmd->Pitch.Pitch;
+-  *FbBase = Cmd->AllocFb.AlignmentBase - BCM2836_DMA_DEVICE_OFFSET;
++  *FbBase = Cmd->AllocFb.AlignmentBase & ~BCM2836_DMA_DEVICE_OFFSET;
+   *FbSize = Cmd->AllocFb.Size;
+   ReleaseSpinLock (&mMailboxLock);
+ 

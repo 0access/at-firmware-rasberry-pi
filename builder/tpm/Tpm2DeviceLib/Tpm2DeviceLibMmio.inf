@@ -1,0 +1,35 @@
+## @file
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+[Defines]
+  INF_VERSION    = 0x0001001B
+  BASE_NAME      = Tpm2DeviceLibMmio
+  FILE_GUID      = 1d9a4b72-6e1f-4c83-8f0d-92c7a1e5b034
+  MODULE_TYPE    = DXE_DRIVER
+  VERSION_STRING = 1.0
+  LIBRARY_CLASS  = Tpm2DeviceLib|DXE_DRIVER
+
+[Sources]
+  Mmio.c
+  Tis.c
+  Tis.h
+
+[Packages]
+  MdePkg/MdePkg.dec
+  SecurityPkg/SecurityPkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  IoLib
+  PcdLib
+  TimerLib
+  DxeServicesTableLib
+  HobLib
+
+[Pcd]
+  gEfiSecurityPkgTokenSpaceGuid.PcdTpm2HashMask
+
+[Guids]
+  gFdtHobGuid

@@ -1,0 +1,16 @@
+# The devcontainer (.devcontainer/devcontainer.json uses this file). It is in the root of the repository
+# because Docker Compose reads the .env next to it: that is how .env sets the registry.
+name: at-firmware-raspberry-pi
+services:
+  devcontainer:
+    build:
+      context: .
+      dockerfile: .devcontainer/Dockerfile
+      args:
+        BASE_IMAGE: ${REGISTRY_DHI_IO:-dhi.io}/${DEVCONTAINER_BASE:-devcontainers-base:2-debian13-dev}
+    init: true
+    command: sleep infinity
+    working_dir: /workspaces/at-firmware-raspberry-pi
+    volumes:
+      - .:/workspaces/at-firmware-raspberry-pi
+      - /var/run/docker.sock:/var/run/docker.sock
