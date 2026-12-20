@@ -18,7 +18,7 @@ for dtb in *.dtb; do
   ./sync merged out || { fail "Rp1Ethernet.c: error $?"; continue; }
   # the kernel of Raspberry Pi: its node did not change, apart from the MAC address
   [ -n "$(rp1 "$dtb")" ] || fail "there is no node rp1"
-  diff <(rp1 "$dtb" | grep -v local-mac-address) <(rp1 out | grep -v local-mac-address) > diff || { fail "the node rp1 changed"; head diff; }
+  diff <(rp1 "$dtb" | grep -v local-mac-address) <(rp1 out | grep -v local-mac-address) > changes || { fail "the node rp1 changed"; head changes; }
   # the standard kernel: the port has the MAC address and the PHY of this board
   [ "$(fdtget -t bx out $eth local-mac-address)" = "2 0 0 0 0 2a" ] || fail "wrong MAC address"
   old=$(fdtget out /__symbols__ phy1)
