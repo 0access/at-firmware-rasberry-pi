@@ -1,0 +1,40 @@
+diff --git a/Platform/RaspberryPi/Drivers/FdtDxe/FdtDxe.c b/Platform/RaspberryPi/Drivers/FdtDxe/FdtDxe.c
+index 7b7b567..fa09b6a 100644
+--- a/Platform/RaspberryPi/Drivers/FdtDxe/FdtDxe.c
++++ b/Platform/RaspberryPi/Drivers/FdtDxe/FdtDxe.c
+@@ -28,6 +28,11 @@ STATIC VOID                             *mFdtImage;
+ STATIC RASPBERRY_PI_FIRMWARE_PROTOCOL   *mFwProtocol;
+ STATIC UINT32                           mBoardRevision;
+ 
++EFI_STATUS
++SyncRp1Ethernet (
++  IN OUT VOID  *Fdt
++  );
++
+ STATIC
+ EFI_STATUS
+ FixEthernetAliases (
+@@ -543,6 +548,11 @@ FdtDxeInitialize (
+     if (EFI_ERROR (Status)) {
+       DEBUG ((DEBUG_ERROR, "Failed to update PCIe address ranges: %r\n", Status));
+     }
++  } else {
++    Status = SyncRp1Ethernet (mFdtImage);
++    if (EFI_ERROR (Status)) {
++      DEBUG ((DEBUG_ERROR, "Failed to update RP1 Ethernet: %r\n", Status));
++    }
+   }
+ 
+   DEBUG ((DEBUG_INFO, "Installed devicetree at address %p\n", mFdtImage));
+diff --git a/Platform/RaspberryPi/Drivers/FdtDxe/FdtDxe.inf b/Platform/RaspberryPi/Drivers/FdtDxe/FdtDxe.inf
+index bcc2931..6ad187c 100644
+--- a/Platform/RaspberryPi/Drivers/FdtDxe/FdtDxe.inf
++++ b/Platform/RaspberryPi/Drivers/FdtDxe/FdtDxe.inf
+@@ -17,6 +17,7 @@
+ 
+ [Sources]
+   FdtDxe.c
++  Rp1Ethernet.c
+ 
+ [Packages]
+   EmbeddedPkg/EmbeddedPkg.dec

@@ -26,6 +26,8 @@ This documentation is generated from the **CALM Architecture-as-Code** model.
 - [Pinned versions](nodes/version-pins.md)
 - [Keys and certificates](nodes/keys.md)
 - [Tests](nodes/tests.md)
+- [GitHub Actions workflow](nodes/release-workflow.md)
+- [GitHub releases](nodes/releases.md)
 - [Source repositories](nodes/source-repositories.md)
 - [Raspberry Pi](nodes/raspberry-pi.md)
 - [Raspberry Pi boot loader](nodes/boot-loader.md)
@@ -52,6 +54,10 @@ This documentation is generated from the **CALM Architecture-as-Code** model.
 - [Script Signs Image](relationships/script-signs-image.md)
 - [Keys Script Uses Keys](relationships/keys-script-uses-keys.md)
 - [Tests Check Build](relationships/tests-check-build.md)
+- [Maintainer Merges](relationships/maintainer-merges.md)
+- [Workflow Builds](relationships/workflow-builds.md)
+- [Workflow Tests](relationships/workflow-tests.md)
+- [Workflow Releases](relationships/workflow-releases.md)
 - [Files To Server](relationships/files-to-server.md)
 - [Program To Server](relationships/program-to-server.md)
 - [Loader Gets Files](relationships/loader-gets-files.md)
@@ -70,6 +76,7 @@ This documentation is generated from the **CALM Architecture-as-Code** model.
 - [Only start signed software](flows/flow-secure-boot.md)
 - [Only start our own firmware](flows/flow-signed-boot.md)
 - [Measure what starts](flows/flow-measured-boot.md)
+- [Release the firmware](flows/flow-release.md)
 
 ## Metadata
 <div class="table-container">

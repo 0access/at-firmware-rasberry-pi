@@ -45,7 +45,7 @@ The firmware keeps its settings in `RPI_EFI.fd` itself, so replacing that file r
 - [Secure Boot and signed boot](docs/secure-boot.md): only start software that you signed, with your own CA if you have one
 - [Trusted boot with a TPM](docs/tpm.md): for a TPM on the GPIO pins, such as in a Compute Blade
 - [Boards](docs/boards.md): what works on each board, your own boot logo, debug builds, tests, adding a board
-- [Versions](docs/versions.md): update the sources, make a release
+- [Versions](docs/versions.md): update the sources, how releases are made
 - [Licences](docs/licences.md): of this project and of what is in the firmware
 
 ## Layout
@@ -56,7 +56,7 @@ versions.env      pinned sources
 boards/<name>/    board.env (what to build) and config.txt (what the Raspberry Pi reads first)
 builder/          the Dockerfile that compiles everything, its scripts, patches for EDK2, and the network and TPM drivers
 scripts/          firmware.sh builds a board, keys.sh makes the keys and signs programs, tools.sh
-                  installs the tools
+                  installs the tools, version.sh prints the version of the next release
 keys/             your keys; not in Git
 tests/            see docs/boards.md
 compose.yaml      the devcontainer, with .devcontainer/

@@ -4,6 +4,7 @@ ARG BASE_IMAGE
 FROM ${BASE_IMAGE}
 RUN apt-get update \
  && apt-get install -y --no-install-recommends qemu-system-arm ipxe-qemu socat grub-common grub-efi-arm64-bin python3-virt-firmware openssl sbsigntool mtools swtpm swtpm-tools gcc libc6-dev \
+      device-tree-compiler libfdt-dev \
  && rm -rf /var/lib/apt/lists/*
 # hadolint ignore=SC2016
 RUN mkdir /tftp \
@@ -17,4 +18,5 @@ COPY usb-lan.py /usr/local/bin/usb-lan
 COPY secureboot-inside.sh /usr/local/bin/secureboot
 COPY tpm-inside.sh /usr/local/bin/tpm
 COPY sign-inside.sh /usr/local/bin/sign
+COPY device-tree-inside.sh /usr/local/bin/device-tree
 COPY tpm-replay.py /usr/local/bin/tpm-replay

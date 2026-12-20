@@ -21,6 +21,7 @@ How it is used, step by step.
 | [Only start signed software](flows/flow-secure-boot.md) | A program starts when a trusted certificate is above its signature. | UC-6, UC-7, UC-8, UC-9 | ADR-7, ADR-8, ADR-9 |
 | [Only start our own firmware](flows/flow-signed-boot.md) | The boot loader of a Raspberry Pi 4 or 5 checks the firmware itself. | UC-10 | ADR-7 |
 | [Measure what starts](flows/flow-measured-boot.md) | The TPM shows which software started, so that a disk key can depend on it. | UC-11 | ADR-11 |
+| [Release the firmware](flows/flow-release.md) | A merge to main becomes a tag and a release with tested files. | UC-16 | ADR-13, ADR-15 |
 
 ### Build the firmware
 
@@ -41,6 +42,10 @@ How it is used, step by step.
 ### Measure what starts
 
 ![Measure what starts](flows/_diagrams/flow-measured-boot-1.svg)
+
+### Release the firmware
+
+![Release the firmware](flows/_diagrams/flow-release-1.svg)
 
 ## Application flow
 

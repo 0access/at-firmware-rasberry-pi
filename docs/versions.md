@@ -22,7 +22,14 @@ The tools of the devcontainer and GitHub Actions are in `scripts/tools.txt`. Cha
 
 ## Release
 
-Push a tag that starts with `v`. GitHub Actions builds all boards and puts the zip files in a GitHub release. The
-firmware shows the tag as its version.
+Merge to `main`. GitHub Actions builds and tests all boards, then tags the commit and puts the zip files in a GitHub release. When
+a build or a test fails, there is no tag and no release.
+
+The version is `yyyymm-index`, such as `202612-0`: the year and month (UTC), and an index that starts at 0 in every month. The
+firmware shows it as its version. `scripts/version.sh` prints the next one, from the tags that your clone has.
+
+- Every push to `main` is a release, also one without a pull request or with only documentation.
+- Releases are made one at a time. When more merges wait, GitHub only builds the last one, and that release has all of them.
+- They are the standard builds, without `secure-boot`, `signed-boot` or `tpm`: GitHub has no keys. Build those yourself.
 
 Updating can change which code is in the firmware. Check the table in [Licences](licences.md) after it.

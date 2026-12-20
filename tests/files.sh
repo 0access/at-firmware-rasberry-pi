@@ -18,6 +18,10 @@ if [[ $OUT == *-tpm ]]; then
   BOOT_FILES+=" $TPM_OVERLAY"
   grep -qx "dtoverlay=$(basename "$TPM_OVERLAY" .dtbo)" "$OUT/files/config.txt" || die "config.txt does not load $TPM_OVERLAY"
 fi
+if [ -n "$DEVICE_TREE_OVERLAY" ]; then
+  BOOT_FILES+=" overlays/$DEVICE_TREE_OVERLAY.dtbo licences/$DEVICE_TREE_OVERLAY.txt"
+  grep -qx "dtoverlay=$DEVICE_TREE_OVERLAY" "$OUT/files/config.txt" || die "config.txt does not load $DEVICE_TREE_OVERLAY"
+fi
 read -ra files <<< "$BOOT_FILES $DTB_FILES RPI_EFI.fd config.txt LICENCE.broadcom COPYING.linux"
 for name in README LICENSE edk2 openssl libfdt tf-a; do files+=("licences/$name.txt"); done
 [ "$SOURCES" != MAINLINE ] || files+=(licences/libtl.txt)

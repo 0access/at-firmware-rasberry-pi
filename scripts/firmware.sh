@@ -120,6 +120,7 @@ cmd_build() {
     --build-arg "TFA=$(pin "${SOURCES}_TFA")" --build-arg "TFA_FLAGS=$TFA_FLAGS" \
     --build-arg "BOOT_SOURCE=$RPI_FIRMWARE" --build-arg "BOOT_FILES=$BOOT_FILES" \
     --build-arg "DTB_SOURCE=$(pin "$DTB_SOURCE")" --build-arg "DTB_FILES=$DTB_FILES" \
+    --build-arg "DEVICE_TREE_OVERLAY=$DEVICE_TREE_OVERLAY" \
     .
   [ "$SIGNED_BOOT" = 0 ] || cp "$certs/boot.pub" "$OUT/"
   rm -rf "$certs" "$logo"

@@ -32,6 +32,10 @@ FROM tools AS boot
 ARG BOOT_SOURCE BOOT_FILES DTB_SOURCE DTB_FILES
 COPY builder/boot.sh /usr/local/bin/collect-boot
 RUN collect-boot
+# our own changes to the device tree
+ARG DEVICE_TREE_OVERLAY
+COPY builder/devicetree /devicetree
+RUN [ -z "$DEVICE_TREE_OVERLAY" ] || dtc -@ -I dts -O dtb -o "/out/overlays/$DEVICE_TREE_OVERLAY.dtbo" "/devicetree/$DEVICE_TREE_OVERLAY.dts"
 ARG BOARD CONFIG
 COPY boards/${BOARD}/config.txt /out/
 RUN [ -z "$CONFIG" ] || echo "$CONFIG" >> /out/config.txt
@@ -51,6 +55,7 @@ COPY --from=non-osi /src/edk2-non-osi /src/edk2-non-osi
 COPY builder/patches /patches
 COPY builder/tpm /src/edk2-platforms/Platform/RaspberryPi/Tpm
 COPY builder/network /src/edk2-platforms/Platform/RaspberryPi/Network
+COPY builder/devicetree/Rp1Ethernet.c /src/edk2-platforms/Platform/RaspberryPi/Drivers/FdtDxe/
 COPY builder/tpm.py /usr/local/bin/add-tpm
 COPY builder/ml-dsa.py /usr/local/bin/add-ml-dsa
 RUN add-ml-dsa /src/edk2
@@ -88,7 +93,8 @@ COPY --from=tfa /out /src/tfa
 COPY --from=logo-image / /src/logo
 COPY LICENSE /LICENSE
 COPY builder/licences.sh /usr/local/bin/collect-licences
-ARG PLATFORM
+COPY builder/devicetree/LICENSE-MIT.txt /devicetree/
+ARG PLATFORM DEVICE_TREE_OVERLAY
 RUN collect-licences
 
 FROM scratch AS files
