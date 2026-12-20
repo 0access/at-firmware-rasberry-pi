@@ -182,3 +182,16 @@ How: [Architecture](architecture.md). Design: ADR-14.
 - `tests/unit.sh`: "the architecture is valid and its pages are up to date"
 
 Not tested: that the model agrees with the code. Who changes the code has to change the model.
+
+## UC-16: Get a release of every merge
+
+After a merge to `main` I can download the tested firmware of every board, with a version that says from which month it is. The
+version is also the tag of the commit, and the firmware shows it.
+
+How: nothing to do: [Release](versions.md#release). Design: ADR-13, ADR-15.
+
+- `tests/unit.sh`: "the first release of a month has index 0"
+- `tests/unit.sh`: "the next release is one higher, also after 9"
+- `tests/unit.sh`: "other tags do not count for the version"
+
+Not tested: the steps in GitHub Actions that make the tag and the release. They only run on `main`.

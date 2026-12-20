@@ -1,17 +1,17 @@
 # Checks the repository, then builds and tests the firmware of every board. The zip files are artifacts of the
-# workflow run; a tag (v*) also puts them in a GitHub release.
+# workflow run. A merge to main is also a release: a tag yyyymm-index and a GitHub release (docs/versions.md).
 name: build
 
 on:
   pull_request:
   push:
     branches: [main]
-    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# One run at a time on main, so that two merges never get the same version
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -20,10 +20,13 @@ jobs:
   validate:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0 # version.sh needs the tags
       - name: Install the pinned tools, the same as in the devcontainer
         run: |
           scripts/tools.sh install --pinned
@@ -31,6 +34,12 @@ jobs:
       - run: task validate
       - run: tests/unit.sh
       - run: tests/logo.sh
+      - name: Version of the release
+        id: version
+        if: github.event_name == 'push'
+        run: |
+          version=$(scripts/version.sh)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
   build:
     needs: validate
@@ -43,6 +52,7 @@ jobs:
     timeout-minutes: 60
     env:
       BOARD: ${{ matrix.board }}
+      VERSION: ${{ needs.validate.outputs.version }} # empty when it is not a release: then from git describe
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -79,8 +89,8 @@ jobs:
       - run: tests/tpm.sh build/emulator/pi5
 
   release:
-    if: github.ref_type == 'tag'
-    needs: [build, emulator]
+    if: github.event_name == 'push'
+    needs: [validate, build, emulator]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -90,7 +100,10 @@ jobs:
         with:
           path: release
           merge-multiple: true
-      - name: GitHub release with the firmware
+      - name: Tag the commit, and make a GitHub release with the firmware
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" release/* --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: >-
+          gh release create "$VERSION" release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA"
+          --title "$VERSION" --latest --generate-notes

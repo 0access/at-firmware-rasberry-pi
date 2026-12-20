@@ -86,6 +86,21 @@
       }
     },
     {
+      "unique-id": "release-workflow",
+      "node-type": "component",
+      "name": "GitHub Actions workflow",
+      "description": "Checks, builds and tests every change. After a merge to main it also makes a release.",
+      "metadata": {
+        "source": ".github/workflows/build.yml, scripts/version.sh"
+      }
+    },
+    {
+      "unique-id": "releases",
+      "node-type": "system",
+      "name": "GitHub releases",
+      "description": "The tag yyyymm-index of every release, and the zip files of all boards."
+    },
+    {
       "unique-id": "source-repositories",
       "node-type": "system",
       "name": "Source repositories",
@@ -190,7 +205,8 @@
             "board-definitions",
             "version-pins",
             "keys",
-            "tests"
+            "tests",
+            "release-workflow"
           ]
         }
       }
@@ -356,6 +372,61 @@
           },
           "destination": {
             "node": "firmware-script"
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "maintainer-merges",
+      "description": "Merges a change to main.",
+      "relationship-type": {
+        "interacts": {
+          "actor": "maintainer",
+          "nodes": [
+            "release-workflow"
+          ]
+        }
+      }
+    },
+    {
+      "unique-id": "workflow-builds",
+      "description": "Builds every board.",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "release-workflow"
+          },
+          "destination": {
+            "node": "firmware-script"
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "workflow-tests",
+      "description": "Runs all tests.",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "release-workflow"
+          },
+          "destination": {
+            "node": "tests"
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "workflow-releases",
+      "description": "Makes the tag and the release.",
+      "protocol": "HTTPS",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "release-workflow"
+          },
+          "destination": {
+            "node": "releases"
           }
         }
       }
@@ -871,6 +942,48 @@
           "relationship-unique-id": "uefi-starts-program",
           "sequence-number": 5,
           "description": "Start it"
+        }
+      ]
+    },
+    {
+      "unique-id": "flow-release",
+      "name": "Release the firmware",
+      "description": "A merge to main becomes a tag and a release with tested files.",
+      "metadata": {
+        "use-cases": [
+          "UC-16"
+        ],
+        "decisions": [
+          "ADR-13",
+          "ADR-15"
+        ]
+      },
+      "transitions": [
+        {
+          "relationship-unique-id": "maintainer-merges",
+          "sequence-number": 1,
+          "description": "Merge to main"
+        },
+        {
+          "relationship-unique-id": "workflow-releases",
+          "sequence-number": 2,
+          "description": "Tags of this month, for the next version",
+          "direction": "destination-to-source"
+        },
+        {
+          "relationship-unique-id": "workflow-builds",
+          "sequence-number": 3,
+          "description": "firmware.sh build <board>, with that version"
+        },
+        {
+          "relationship-unique-id": "workflow-tests",
+          "sequence-number": 4,
+          "description": "Files, emulators and network boot"
+        },
+        {
+          "relationship-unique-id": "workflow-releases",
+          "sequence-number": 5,
+          "description": "Tag yyyymm-index and the zip files, only when all tests pass"
         }
       ]
     }

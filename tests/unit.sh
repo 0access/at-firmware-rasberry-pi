@@ -61,6 +61,18 @@ p521 secp521r1
 EOF
 check "keys.sh refuses another type" bash -c '! "$0/scripts/keys.sh" create p512 >/dev/null 2>&1' "$copy"
 
+# version.sh reads the tags, so it gets a repository of its own
+git -C "$copy" init -q
+git -C "$copy" -c user.name=test -c user.email=test@localhost -c commit.gpgsign=false commit -q --allow-empty -m test
+tags() { local tag; for tag in "$@"; do git -C "$copy" -c tag.gpgsign=false tag "$tag"; done; }
+version_is() { [ "$("$copy/scripts/version.sh" "$1")" = "$2" ]; }
+check "the first release of a month has index 0" version_is 202612 202612-0
+tags 202612-0 202612-9 202612-10
+check "the next release is one higher, also after 9" version_is 202612 202612-11
+tags v1 202701-x 202701-5-rc 202701-07 backup/202701-3
+check "other tags do not count for the version" version_is 202701 202701-0
+check "version.sh refuses a wrong month" bash -c '! "$0/scripts/version.sh" 202613 >/dev/null 2>&1' "$copy"
+
 memory_limit_off() { load_board rpi4; [[ " $SETTINGS " == *" RamLimitTo3GB=0 "* ]]; }
 check "rpi4: the memory limit of 3 GB is off" memory_limit_off
 fixed_tools() { ! grep -vE '^(#|$)' scripts/tools.txt | awk '$2 !~ /^v?[0-9]+\.[0-9.]+$/' | grep .; }
