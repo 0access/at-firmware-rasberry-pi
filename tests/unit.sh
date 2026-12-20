@@ -30,10 +30,11 @@ for board in $(board_names); do
   for key in device_tree_address device_tree_end; do check "$board: $key" is_number "$(config "$key")"; done
   check "$board: settings" valid_settings
   [ -z "$NETWORK_DRIVER" ] || check "$board: network driver" test -f "builder/network/$NETWORK_DRIVER/$NETWORK_DRIVER.inf"
+  [ -z "$DEVICE_TREE_OVERLAY" ] || check "$board: device tree overlay" test -f "builder/devicetree/$DEVICE_TREE_OVERLAY.dts"
   [ -z "$TPM_OVERLAY" ] || check "$board: TPM driver" test -f "builder/tpm/Tpm2DeviceLib/Tpm2DeviceLib$TPM_BUS.inf"
   [ -z "$TFA_FLAGS" ] || check "$board: TF-A and config.txt agree on the device tree" same_dtb_address
 done
-no_licence() { ! find builder -type f \( -name '*.[ch]' -o -name '*.inf' \) -exec grep -L 'SPDX-License-Identifier: BSD-2-Clause-Patent' {} + | grep .; }
+no_licence() { ! find builder -type f \( -name '*.[ch]' -o -name '*.inf' -o -name '*.dts' \) -exec grep -L 'SPDX-License-Identifier: BSD-2-Clause-Patent' {} + | grep .; }
 check "every driver file names the licence" no_licence
 check "refuses an unknown board" refuses build rpi99
 check "refuses a path as board" refuses build ../boards/rpi3

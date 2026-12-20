@@ -19,6 +19,12 @@ if [ -d $edk2/MdePkg/Library/ArmTransferListLib ]; then
   libtl='
   libtl.txt         the Transfer List Library (MIT)'
 fi
+overlay=
+if [ -n "$DEVICE_TREE_OVERLAY" ]; then
+  cp /devicetree/LICENSE-MIT.txt "/out/$DEVICE_TREE_OVERLAY.txt"
+  overlay="
+  $DEVICE_TREE_OVERLAY.txt     overlays/$DEVICE_TREE_OVERLAY.dtbo, our own (BSD-2-Clause-Patent and MIT)"
+fi
 logo=
 if [ ! -f /src/logo/Logo.bmp ]; then
   cp $raspberrypi/Drivers/LogoDxe/License.txt /out/logo.txt
@@ -35,7 +41,9 @@ RPI_EFI.fd has code from:
   libfdt.txt        libfdt (BSD-2-Clause)$libtl
   tf-a.txt          TF-A, the code that runs before UEFI (BSD-3-Clause)$logo
 
-The device trees (*.dtb, *.dtbo) are part of Linux, under the GPL 2.0: ../COPYING.linux
+${overlay:+Separate files:$overlay
+
+}The other device trees (*.dtb, *.dtbo) are part of Linux, under the GPL 2.0: ../COPYING.linux
 Their source code:
 $(sort -u /linux-sources | sed 's/^/  /')
 

@@ -1,6 +1,8 @@
 armstub=RPI_EFI.fd
 device_tree_address=0x3e0000
 device_tree_end=0x400000
+# Describe the RP1 chip for the standard Linux kernel too
+dtoverlay=rp1-nexus
 
 # Force 32 bpp framebuffer allocation.
 framebuffer_depth=32

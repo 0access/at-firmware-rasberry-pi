@@ -43,10 +43,10 @@ board_names() { find boards -mindepth 2 -maxdepth 2 -name board.env | cut -d/ -f
 load_board() {
   local key
   [[ $1 =~ ^[a-z0-9-]+$ && -f boards/$1/board.env ]] || die "unknown board '$1' ($(board_names | xargs))"
-  for key in DESCRIPTION SOURCES PLATFORM TFA_FLAGS EDK2_FLAGS EDK2_FLAGS_DEBUG BOOT_FILES DTB_FILES DTB_SOURCE SETTINGS NETWORK_DRIVER TPM_OVERLAY TPM_BUS; do unset "$key"; done
+  for key in DESCRIPTION SOURCES PLATFORM TFA_FLAGS EDK2_FLAGS EDK2_FLAGS_DEBUG BOOT_FILES DTB_FILES DTB_SOURCE SETTINGS NETWORK_DRIVER DEVICE_TREE_OVERLAY TPM_OVERLAY TPM_BUS; do unset "$key"; done
   load_env "boards/$1/board.env"
   BOARD=$1
-  : "${DTB_SOURCE:=RPI_FIRMWARE}" "${TFA_FLAGS:=}" "${EDK2_FLAGS_DEBUG:=}" "${SETTINGS:=}" "${NETWORK_DRIVER:=}" "${TPM_OVERLAY:=}" "${TPM_BUS:=Spi}"
+  : "${DTB_SOURCE:=RPI_FIRMWARE}" "${TFA_FLAGS:=}" "${EDK2_FLAGS_DEBUG:=}" "${SETTINGS:=}" "${NETWORK_DRIVER:=}" "${DEVICE_TREE_OVERLAY:=}" "${TPM_OVERLAY:=}" "${TPM_BUS:=Spi}"
 }
 
 # pin <key>: the value in versions.env, or nothing

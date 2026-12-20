@@ -1,0 +1,132 @@
+// SPDX-License-Identifier: BSD-2-Clause-Patent AND MIT
+/*
+ * The RP1 chip of the Raspberry Pi 5 (Ethernet and USB), described for the standard Linux kernel, such as that of Talos.
+ *
+ * The device tree of Raspberry Pi has a node "rp1", which only their own kernel can use. The standard kernel looks for
+ * "rp1_nexus". Each kernel ignores the node of the other, so with both in it one device tree works for both.
+ *
+ * The nodes in pci-ep-bus are those of rp1-common.dtsi and bcm2712-rpi-5-b.dts in Linux, under their MIT licence. Newer
+ * kernels do not search by name but take the node at the place of the chip on the PCIe bus, so this one is at that place.
+ * Rp1Ethernet.c fills in the MAC address and the address of the PHY when the board starts.
+ */
+/dts-v1/;
+/plugin/;
+
+/ {
+	compatible = "brcm,bcm2712";
+
+	fragment@0 {
+		target = <&pcie2>;
+		__overlay__ {
+			#address-cells = <3>;
+			#size-cells = <2>;
+
+			pci@0,0 {
+				device_type = "pci";
+				reg = <0x0 0x0 0x0 0x0 0x0>;
+				bus-range = <0 1>;
+				ranges;
+				#address-cells = <3>;
+				#size-cells = <2>;
+
+				rp1_nexus@0,0 {
+					compatible = "pci1de4,1";
+					reg = <0x10000 0x0 0x0 0x0 0x0>;
+					ranges = <0x01 0x0 0x0  0x82010000 0x0 0x0  0x0 0x400000>;
+					#address-cells = <3>;
+					#size-cells = <2>;
+					interrupt-controller;
+					#interrupt-cells = <2>;
+
+					pci-ep-bus@1 {
+						compatible = "simple-bus";
+						ranges = <0x00 0x40000000  0x01 0x00 0x00000000  0x00 0x00400000>;
+						dma-ranges = <0x10 0x00000000  0x43000000 0x10 0x00000000  0x10 0x00000000>;
+						#address-cells = <2>;
+						#size-cells = <2>;
+
+						nexus_clocks: clocks@40018000 {
+							compatible = "raspberrypi,rp1-clocks";
+							reg = <0x00 0x40018000  0x0 0x10038>;
+							#clock-cells = <1>;
+							clocks = <&clk_xosc>;
+							// PLL_SYS_CORE, PLL_SYS, PLL_SYS_SEC, CLK_SYS
+							assigned-clocks = <&nexus_clocks 0>, <&nexus_clocks 3>, <&nexus_clocks 9>, <&nexus_clocks 12>;
+							assigned-clock-rates = <1000000000>, <200000000>, <125000000>, <200000000>;
+						};
+
+						nexus_gpio: pinctrl@400d0000 {
+							compatible = "raspberrypi,rp1-gpio";
+							reg = <0x00 0x400d0000  0x0 0xc000>,
+							      <0x00 0x400e0000  0x0 0xc000>,
+							      <0x00 0x400f0000  0x0 0xc000>;
+							gpio-controller;
+							#gpio-cells = <2>;
+							interrupt-controller;
+							#interrupt-cells = <2>;
+							interrupts = <0 4>, <1 4>, <2 4>;
+
+							nexus_usb_vbus: usb-vbus-default-state {
+								function = "vbus1";
+								groups = "vbus1";
+							};
+						};
+
+						ethernet@40100000 {
+							compatible = "raspberrypi,rp1-gem";
+							reg = <0x00 0x40100000  0x0 0x4000>;
+							interrupts = <6 4>;
+							// CLK_SYS, CLK_SYS, CLK_ETH, CLK_ETH_TSU
+							clocks = <&nexus_clocks 12>, <&nexus_clocks 12>, <&nexus_clocks 16>, <&nexus_clocks 29>;
+							clock-names = "pclk", "hclk", "tx_clk", "tsu_clk";
+							assigned-clocks = <&nexus_clocks 29>, <&nexus_clocks 16>;
+							assigned-clock-rates = <50000000>, <125000000>;
+							local-mac-address = [00 00 00 00 00 00];
+							phy-mode = "rgmii-id";
+							phy-handle = <&nexus_phy>;
+
+							mdio {
+								reset-gpios = <&nexus_gpio 32 1>;
+								reset-delay-us = <5000>;
+								#address-cells = <1>;
+								#size-cells = <0>;
+
+								nexus_phy: ethernet-phy@1 {
+									reg = <0x1>;
+								};
+							};
+						};
+
+						usb@40200000 {
+							compatible = "snps,dwc3";
+							reg = <0x00 0x40200000  0x0 0x100000>;
+							interrupts = <31 1>;
+							dr_mode = "host";
+							usb3-lpm-capable;
+							snps,dis_rxdet_inp3_quirk;
+							snps,parkmode-disable-hs-quirk;
+							snps,parkmode-disable-ss-quirk;
+							snps,tx-max-burst = /bits/ 8 <8>;
+							snps,tx-thr-num-pkt = /bits/ 8 <2>;
+							pinctrl-0 = <&nexus_usb_vbus>;
+							pinctrl-names = "default";
+						};
+
+						usb@40300000 {
+							compatible = "snps,dwc3";
+							reg = <0x00 0x40300000  0x0 0x100000>;
+							interrupts = <36 1>;
+							dr_mode = "host";
+							usb3-lpm-capable;
+							snps,dis_rxdet_inp3_quirk;
+							snps,parkmode-disable-hs-quirk;
+							snps,parkmode-disable-ss-quirk;
+							snps,tx-max-burst = /bits/ 8 <8>;
+							snps,tx-thr-num-pkt = /bits/ 8 <2>;
+						};
+					};
+				};
+			};
+		};
+	};
+};

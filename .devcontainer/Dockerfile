@@ -10,6 +10,7 @@ USER root
 # python3-venv: yamllint; docker: the host's Docker through the mounted socket
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl docker-cli git openssl python3-venv sudo unzip xxd xz-utils zip \
+ && ldconfig \
  && rm -rf /var/lib/apt/lists/* \
  && groupadd -f docker \
  && usermod -aG docker vscode
@@ -17,6 +18,7 @@ RUN apt-get update \
 COPY scripts/ /tmp/tools/scripts/
 RUN /tmp/tools/scripts/tools.sh install --pinned --dir /usr/local/bin \
  && install -d /usr/local/lib/docker/cli-plugins \
+ && ldconfig \
  && ln -s /usr/local/bin/docker-buildx /usr/local/lib/docker/cli-plugins/docker-buildx \
  && rm -rf /tmp/tools
 
