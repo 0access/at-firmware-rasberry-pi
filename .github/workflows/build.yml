@@ -30,6 +30,7 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - run: task validate
       - run: tests/unit.sh
+      - run: tests/logo.sh
 
   build:
     needs: validate
@@ -74,6 +75,8 @@ jobs:
       - run: tests/netboot.sh
       - run: tests/secureboot.sh
       - run: tests/tpm.sh
+      - run: tests/secureboot.sh build/emulator/pi5
+      - run: tests/tpm.sh build/emulator/pi5
 
   release:
     if: github.ref_type == 'tag'

@@ -16,7 +16,7 @@ tasks:
   validate:
     desc: Check the scripts, YAML files, Dockerfiles and GitHub Actions
     cmds:
-      - shellcheck -x scripts/*.sh tests/*.sh builder/*.sh
+      - shellcheck -x scripts/*.sh tests/*.sh builder/*.sh docs/tooling/*.sh .githooks/pre-commit
       - yamllint --strict .
       - hadolint --failure-threshold error builder/Dockerfile tests/Dockerfile .devcontainer/Dockerfile
       - actionlint
@@ -41,6 +41,11 @@ tasks:
     cmds:
       - tests/files.sh {{.CLI_ARGS}}
 
+  test:logo:
+    desc: Test the check of the custom boot logo
+    cmds:
+      - tests/logo.sh
+
   test:boot:
     desc: Start the Raspberry Pi 3 build in an emulator, up to the boot prompt
     cmds:
@@ -57,12 +62,14 @@ tasks:
     cmds:
       - scripts/firmware.sh build-emulator
       - tests/secureboot.sh
+      - tests/secureboot.sh build/emulator/pi5
 
   test:tpm:
     desc: Test the support for a TPM with an emulated one
     cmds:
       - scripts/firmware.sh build-emulator
       - tests/tpm.sh
+      - tests/tpm.sh build/emulator/pi5
 
   keys:create:
     desc: Make the keys for Secure Boot and signed boot, in keys/ (not in Git)
@@ -83,6 +90,21 @@ tasks:
     desc: "Build the firmware of a board. Usage: task firmware:build -- <board> [debug] [secure-boot] [signed-boot] [tpm]"
     cmds:
       - scripts/firmware.sh build {{.CLI_ARGS}}
+
+  calm:validate:
+    desc: Check the CALM model of the architecture (docs/architecture.md)
+    cmds:
+      - docs/tooling/validate.sh
+
+  calm:docs:
+    desc: Make the pages and diagrams of the architecture from the CALM model
+    cmds:
+      - docs/tooling/generate.sh
+
+  hooks:
+    desc: "Turn on the Git hook in .githooks: make those pages again when a commit changes the model"
+    cmds:
+      - git config core.hooksPath .githooks
 
   clean:
     desc: Remove the build output (build/)

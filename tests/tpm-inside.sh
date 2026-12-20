@@ -35,7 +35,8 @@ machine() {
   new_tpm "$1.state"; cp QEMU_VARS.fd "$1.fd"; : > "$1.log"
   swtpm socket --tpm2 --tpmstate "dir=$1.state" --ctrl "type=unixio,path=$1.sock" --log "file=$1.swtpm,level=20" &
   for _ in {1..50}; do [ -S "$1.sock" ] && break; sleep .1; done
-  qemu-system-aarch64 -M virt -cpu max -m 1G -display none -no-reboot -monitor none -serial "file:$1.log" \
+  # lpa2=off: the EDK2 of the Raspberry Pi 5 stops on a processor with that. The boards do not have it
+  qemu-system-aarch64 -M virt -cpu max,lpa2=off -m 1G -display none -no-reboot -monitor none -serial "file:$1.log" \
     -drive if=pflash,format=raw,readonly=on,file=QEMU_EFI.fd -drive "if=pflash,format=raw,file=$1.fd" \
     -chardev "socket,id=tpm,path=$1.sock" -tpmdev emulator,id=tpm,chardev=tpm -device tpm-tis-device,tpmdev=tpm \
     -netdev "user,id=net,tftp=$1,bootfile=boot.efi" -device virtio-net-pci,netdev=net,romfile=,mac=52:54:00:00:00:0a > "$1.qemu" 2>&1 &

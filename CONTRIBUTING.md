@@ -16,16 +16,20 @@ Take passwords and keys out of the log first.
 ## Change something
 
 1. Make a fork and a branch.
-2. Make the change. [CLAUDE.md](CLAUDE.md) has the rules for the code; they are for people too.
-3. Run the checks that fit the change. The [devcontainer](docs/boards.md#devcontainer) has the tools for them:
+2. Look in the [use cases](docs/use-cases.md) and [decisions](docs/decisions.md) what your change belongs to. Something new gets a use case
+   with a test.
+3. Make the change. [CLAUDE.md](CLAUDE.md) has the rules for the code; they are for people too.
+4. Does a part, a connection or a flow change? Then change the [architecture](docs/architecture.md#change-it) too.
+5. Run the checks that fit the change. The [devcontainer](docs/boards.md#devcontainer) has the tools for them:
 
    ```sh
    task validate && tests/unit.sh
    scripts/firmware.sh build <board> && tests/files.sh <board>
    scripts/firmware.sh build-emulator && tests/netboot.sh && tests/secureboot.sh && tests/tpm.sh
+   tests/logo.sh
    ```
 
-4. Open a pull request. Say what it does, and on which boards you tested it.
+6. Open a pull request. Say what it does, and on which boards you tested it.
 
 Never commit keys: `keys/` is not in Git for that reason.
 

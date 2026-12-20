@@ -15,7 +15,7 @@
 #                            (docs/tpm.md)
 #   scripts/firmware.sh build-emulator          make build/emulator/, the firmware for tests/netboot.sh
 #
-# LOGO: your own boot logo, a PNG, JPEG or BMP file (docs/boards.md)
+# CUSTOM_BOOT_LOGO: your own boot logo, a PNG, JPEG or BMP file. It is checked and converted first (docs/boards.md)
 # VERSION: the version that the firmware shows; default: from git describe
 # shellcheck source=lib.sh
 . "$(dirname "$0")/lib.sh"
@@ -46,6 +46,14 @@ sign_boot() {
     echo "ts: $(date -u +%s)"
     echo "rsa2048: $(openssl dgst -sha256 -sign "$SIGNED_BOOT_KEY" "$dir/boot.img" | od -An -v -tx1 | tr -d ' \n')"
   } > "$dir/boot.sig"
+}
+
+# convert_logo <folder>: check CUSTOM_BOOT_LOGO, and make Logo.bmp of it. It stops before anything is downloaded or removed.
+convert_logo() {
+  docker build -q --file builder/Dockerfile --target logo -t at-firmware-raspberry-pi-logo \
+    --build-arg "BASE_IMAGE=$REGISTRY_DOCKER_IO/$BASE_DEBIAN" . >/dev/null
+  docker run --rm -i --network none at-firmware-raspberry-pi-logo < "$CUSTOM_BOOT_LOGO" > "$1/Logo.bmp" ||
+    die "the custom boot logo cannot be used, so nothing is built (docs/boards.md)"
 }
 
 cmd_build() {
@@ -82,7 +90,8 @@ cmd_build() {
     grep -q '(2048 bit)' <<< "$(openssl rsa -pubin -in "$certs/boot.pub" -noout -text)" || die "SIGNED_BOOT_KEY: needs 2048 bits"
   fi
   require docker zip
-  [ -z "$LOGO" ] || [ -f "$LOGO" ] || die "LOGO: there is no file $LOGO"
+  [ -z "${LOGO:-}" ] || die "LOGO has another name now: CUSTOM_BOOT_LOGO"
+  [ -z "$CUSTOM_BOOT_LOGO" ] || [ -f "$CUSTOM_BOOT_LOGO" ] || die "CUSTOM_BOOT_LOGO: there is no file $CUSTOM_BOOT_LOGO"
   VERSION=${VERSION:-$(git describe --tags --always --dirty 2>/dev/null || echo dev)}
   [[ $VERSION =~ ^[A-Za-z0-9._-]+$ ]] || die "VERSION: only letters, digits and . _ -"
   # it goes into a C string, through the command line of edk2
@@ -94,10 +103,10 @@ cmd_build() {
   ZIP=$BOARD-uefi-$VERSION${OUT#release}.zip
   ZIP=${ZIP/-uefi-${VERSION}debug/-uefi-$VERSION-debug}
   OUT=build/$BOARD/$OUT
+  logo=$(mktemp -d)
+  [ -z "$CUSTOM_BOOT_LOGO" ] || convert_logo "$logo"
   rm -rf "$OUT"
   mkdir -p "$OUT"
-  logo=$(mktemp -d)
-  [ -z "$LOGO" ] || cp "$LOGO" "$logo/logo"
   docker buildx build --file builder/Dockerfile --output "type=local,dest=$OUT" \
     --build-context "certs=$certs" --build-context "logo-image=$logo" \
     --build-arg "SECURE_BOOT=$SECURE_BOOT" --build-arg "SIGNED_BOOT=$SIGNED_BOOT" \
@@ -121,11 +130,16 @@ cmd_build() {
 }
 
 cmd_build_emulator() {
+  local prefix target
   require docker
   rm -rf build/emulator
-  docker buildx build --file builder/Dockerfile --target emulator --output type=local,dest=build/emulator \
-    --build-arg "BASE_IMAGE=$REGISTRY_DOCKER_IO/$BASE_DEBIAN" --build-arg "EDK2=$MAINLINE_EDK2" \
-    --build-arg "PLATFORMS=$MAINLINE_PLATFORMS" --build-arg "NON_OSI=$MAINLINE_NON_OSI" .
+  for prefix in MAINLINE PI5; do
+    target=emulator; [ "$prefix" = MAINLINE ] || target=emulator-pi5
+    docker buildx build --file builder/Dockerfile --target "$target" --output type=local,dest=build/emulator \
+      --build-arg "BASE_IMAGE=$REGISTRY_DOCKER_IO/$BASE_DEBIAN" --build-arg "SOURCES=$prefix" \
+      --build-arg "EDK2=$(pin "${prefix}_EDK2")" --build-arg "PLATFORMS=$(pin "${prefix}_PLATFORMS")" \
+      --build-arg "NON_OSI=$(pin "${prefix}_NON_OSI")" .
+  done
   ok build/emulator
 }
 

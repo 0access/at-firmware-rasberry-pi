@@ -1,0 +1,7 @@
+{
+  "https://raw.githubusercontent.com/0access/at-firmware-raspberry-pi/main/docs/calm/controls/secure-boot.requirement.json": "controls/secure-boot.requirement.json",
+  "https://raw.githubusercontent.com/0access/at-firmware-raspberry-pi/main/docs/calm/controls/signed-boot.requirement.json": "controls/signed-boot.requirement.json",
+  "https://raw.githubusercontent.com/0access/at-firmware-raspberry-pi/main/docs/calm/controls/measured-boot.requirement.json": "controls/measured-boot.requirement.json",
+  "https://raw.githubusercontent.com/0access/at-firmware-raspberry-pi/main/docs/calm/controls/private-keys.requirement.json": "controls/private-keys.requirement.json",
+  "https://raw.githubusercontent.com/0access/at-firmware-raspberry-pi/main/docs/calm/controls/pinned-sources.requirement.json": "controls/pinned-sources.requirement.json"
+}

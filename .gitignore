@@ -6,3 +6,6 @@ keys/
 build/
 .task/
 .DS_Store
+# work files of docs/tooling
+docs/tooling/.build/
+__pycache__/

@@ -12,6 +12,8 @@ lists what went into it.
    - `PI5_*`: take all of them from one commit of [NumberOneGit/rpi5-uefi](https://github.com/NumberOneGit/rpi5-uefi).
      Check that `TFA_FLAGS` in `boards/rpi5/board.env` still has the flags of its `build.sh`.
    - `RPI_FIRMWARE`: a [release](https://github.com/raspberrypi/firmware/tags) of the Raspberry Pi firmware.
+   - When the build says "no place for ML-DSA", EDK2 changed the OpenSSL library that `builder/ml-dsa.py` adds it to. Look whether the
+     new version has ML-DSA and the curves in it already, and change or remove that step.
 2. Run `tests/unit.sh`, and build and test every board.
 3. Test it on the hardware, at least on the Raspberry Pi 5.
 

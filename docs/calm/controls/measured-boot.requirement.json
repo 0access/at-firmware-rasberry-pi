@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/0access/at-firmware-raspberry-pi/main/docs/calm/controls/measured-boot.requirement.json",
+  "title": "Measured boot",
+  "description": "The firmware, its settings and every program that it starts are measured in the TPM.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "https://calm.finos.org/release/1.0/meta/control-requirement.json"
+    }
+  ],
+  "properties": {
+    "control-id": {
+      "const": "FW-CTL-003"
+    },
+    "name": {
+      "const": "Measured boot"
+    },
+    "option": {
+      "type": "string"
+    },
+    "registers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "decision": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "control-id",
+    "name",
+    "description",
+    "option",
+    "registers",
+    "decision"
+  ]
+}

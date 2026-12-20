@@ -37,8 +37,13 @@ else
     grep -qF "${change% *}" "$pkg/${change#* }" || { echo "no place for ${change% *} in ${change#* }"; exit 1; }
   done
 fi
-sed -i -E "s#^( *PlatformBootManagerLib\|).*#\1$rpi#; s#(PcdPlatformBootTimeOut\|L\"Timeout\".*\|)0#\12#" $pkg/$platform.dsc
+sed -i -E "s#^( *PlatformBootManagerLib\|).*#\1$rpi#; s#(PcdPlatformBootTimeOut\|L\"Timeout\".*\|)[0-9]+(\r?)\$#\12\2#" $pkg/$platform.dsc
 grep -q "$rpi" $pkg/$platform.dsc
+# the same OpenSSL as the boards (configure.py)
+openssl=OpensslLibFull
+[ ! -f edk2/CryptoPkg/Library/OpensslLib/OpensslLibFullLite.inf ] || openssl=OpensslLibFullLite
+sed -i -E "s#OpensslLib/OpensslLib(Crypto)?\.inf#OpensslLib/$openssl.inf#" $pkg/ArmVirt.dsc.inc
+grep -q $openssl.inf $pkg/ArmVirt.dsc.inc
 {
   printf '\n[PcdsDynamicDefault.common]\n'
   printf '  gEfiMdeModulePkgTokenSpaceGuid.PcdBootDiscoveryPolicy|2\n'
@@ -47,7 +52,11 @@ grep -q "$rpi" $pkg/$platform.dsc
   printf '  %s\n' "${drivers[@]}"
 } >> $pkg/$platform.dsc
 printf '  INF %s\n' "${drivers[@]}" >> $pkg/ArmVirtQemuFvMain.fdf.inc
-[ "$machine" != virt ] || add-tpm Mmio $pkg/$platform.dsc $pkg/ArmVirtQemuFvMain.fdf.inc $pkg/ArmVirt.dsc.inc
+if [ "$machine" = virt ]; then
+  # the file depends on the version of EDK2
+  security=$(grep -l 'DxeImageVerificationLib.inf' $pkg/ArmVirt.dsc.inc $pkg/$platform.dsc)
+  add-tpm Mmio $pkg/$platform.dsc $pkg/ArmVirtQemuFvMain.fdf.inc "$security"
+fi
 
 # shellcheck disable=SC1091  # it is in the container
 . edk2/edksetup.sh

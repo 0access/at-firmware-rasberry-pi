@@ -41,6 +41,54 @@ check "refuses an unknown option" refuses build rpi3 fast
 check "refuses signed boot on a board that cannot check it" refuses build rpi3 signed-boot
 no_cert() { ! env SECURE_BOOT_PK=README.md scripts/firmware.sh build rpi3 secure-boot 2>/dev/null; }
 check "refuses a file without a certificate" no_cert
-check "refuses a logo that does not exist" env LOGO=/nothing.png bash -c '! scripts/firmware.sh build rpi3 2>/dev/null'
+check "refuses a logo that does not exist" env CUSTOM_BOOT_LOGO=/nothing.png bash -c '! scripts/firmware.sh build rpi3 2>/dev/null'
 check "refuses a version with special characters" env VERSION='1"; x' bash -c '! scripts/firmware.sh build rpi3 2>/dev/null'
+
+# keys.sh writes in the root of the repository, so it runs in a copy
+copy=$(mktemp -d)
+trap 'rm -rf "$copy"' EXIT
+cp -R scripts boards versions.env .env.example "$copy/"
+makes_keys() {
+  rm -rf "$copy/keys"
+  "$copy/scripts/keys.sh" create "$1" >/dev/null && grep -q "$2" <<< "$(openssl x509 -in "$copy/keys/db.crt" -noout -text)"
+}
+while read -r type text; do check "keys.sh makes $type keys" makes_keys "$type" "$text"; done <<'EOF'
+rsa rsaEncryption
+p256 prime256v1
+p384 secp384r1
+p521 secp521r1
+EOF
+check "keys.sh refuses another type" bash -c '! "$0/scripts/keys.sh" create p512 >/dev/null 2>&1' "$copy"
+
+memory_limit_off() { load_board rpi4; [[ " $SETTINGS " == *" RamLimitTo3GB=0 "* ]]; }
+check "rpi4: the memory limit of 3 GB is off" memory_limit_off
+fixed_tools() { ! grep -vE '^(#|$)' scripts/tools.txt | awk '$2 !~ /^v?[0-9]+\.[0-9.]+$/' | grep .; }
+check "every tool has a fixed version" fixed_tools
+# shellcheck disable=SC2016  # the text of the file
+check "the devcontainer uses the registry of .env" grep -qF '${REGISTRY_DHI_IO:-dhi.io}/${DEVCONTAINER_BASE' compose.yaml
+
+# docs/use-cases.md: every use case names a test that exists, and a decision that exists
+use_cases_have() { awk -v "want=$1" '/^## UC-/ { if (name && !n) { print "      " name; bad = 1 } name = $0; n = 0 } $0 ~ want { n++ }
+  END { if (!n) print "      " name; exit bad || !n }' docs/use-cases.md; }
+named_tests_exist() {
+  local line file text bad=0 named='^- .(tests/[^ ]+).: "(.+)"$'
+  while IFS= read -r line; do
+    file='' text=''
+    if [[ $line =~ $named ]]; then file=${BASH_REMATCH[1]} text=${BASH_REMATCH[2]}; fi
+    if [ ! -f "$file" ] || ! grep -qF -- "$text" "$file"; then echo "      $line"; bad=1; fi
+  done < <(grep '^- .tests/' docs/use-cases.md)
+  return "$bad"
+}
+decisions_exist() {
+  local adr bad=0
+  while IFS= read -r adr; do
+    grep -q "^## $adr: " docs/decisions.md || { echo "      $adr"; bad=1; }
+  done < <(grep -ohE 'ADR-[0-9]+' docs/*.md CLAUDE.md | sort -u)
+  return "$bad"
+}
+check "every use case names a test" use_cases_have '^- .tests/'
+check "every use case names a decision" use_cases_have 'Design: ADR-'
+check "the tests in docs/use-cases.md exist" named_tests_exist
+check "the decisions in the documentation exist" decisions_exist
+check "the architecture is valid and its pages are up to date" python3 docs/tooling/check_calm.py docs
 exit $failed

@@ -1,0 +1,881 @@
+{
+  "$schema": "https://calm.finos.org/release/1.0/meta/calm.json",
+  "unique-id": "at-firmware-raspberry-pi-architecture",
+  "name": "at-firmware-raspberry-pi",
+  "description": "Builds UEFI firmware for the Raspberry Pi 3, 4 and 5, with which a board starts a standard arm64 system from the network, and can check or measure what it starts.",
+  "metadata": {
+    "version": "1.0.0",
+    "calm-version": "1.0",
+    "use-cases": "docs/use-cases.md",
+    "decisions": "docs/decisions.md"
+  },
+  "nodes": [
+    {
+      "unique-id": "maintainer",
+      "node-type": "actor",
+      "name": "Maintainer",
+      "description": "Builds the firmware, and keeps the keys."
+    },
+    {
+      "unique-id": "build-system",
+      "node-type": "system",
+      "name": "Build system",
+      "description": "This repository: the scripts and files that make the firmware. Runs on Linux, macOS and in GitHub Actions."
+    },
+    {
+      "unique-id": "firmware-script",
+      "node-type": "component",
+      "name": "firmware.sh",
+      "description": "Checks the options and the custom boot logo, starts the build container, and makes the zip file.",
+      "metadata": {
+        "source": "scripts/firmware.sh, scripts/lib.sh"
+      }
+    },
+    {
+      "unique-id": "keys-script",
+      "node-type": "component",
+      "name": "keys.sh",
+      "description": "Makes RSA or ECDSA keys, and signs EFI programs. Refuses a certificate that the firmware would not accept.",
+      "metadata": {
+        "source": "scripts/keys.sh, tests/sign-inside.sh"
+      }
+    },
+    {
+      "unique-id": "build-container",
+      "node-type": "component",
+      "name": "Build container",
+      "description": "Downloads the sources, changes them, and compiles TF-A and EDK2. Never has a private key.",
+      "metadata": {
+        "source": "builder/"
+      }
+    },
+    {
+      "unique-id": "board-definitions",
+      "node-type": "data-asset",
+      "name": "Board definitions",
+      "description": "What to build for a board and its default settings, and what the Raspberry Pi reads first.",
+      "metadata": {
+        "source": "boards/<name>/board.env, config.txt"
+      }
+    },
+    {
+      "unique-id": "version-pins",
+      "node-type": "data-asset",
+      "name": "Pinned versions",
+      "description": "The commit or digest of every source.",
+      "metadata": {
+        "source": "versions.env"
+      }
+    },
+    {
+      "unique-id": "keys",
+      "node-type": "data-asset",
+      "name": "Keys and certificates",
+      "description": "Private keys, and the certificates of your own CA. Not in Git.",
+      "metadata": {
+        "source": "keys/ or the paths in .env"
+      }
+    },
+    {
+      "unique-id": "tests",
+      "node-type": "component",
+      "name": "Tests",
+      "description": "Check the files of a build, and run the boot manager and our drivers in QEMU, with an emulated TPM.",
+      "metadata": {
+        "source": "tests/"
+      }
+    },
+    {
+      "unique-id": "source-repositories",
+      "node-type": "system",
+      "name": "Source repositories",
+      "description": "EDK2, edk2-platforms, TF-A, the Raspberry Pi 5 port and the Raspberry Pi firmware, on GitHub."
+    },
+    {
+      "unique-id": "raspberry-pi",
+      "node-type": "system",
+      "name": "Raspberry Pi",
+      "description": "A Raspberry Pi 3, 4 or 5 that starts with this firmware."
+    },
+    {
+      "unique-id": "boot-loader",
+      "node-type": "component",
+      "name": "Raspberry Pi boot loader",
+      "description": "Made by Raspberry Pi, in the chip and the EEPROM. Loads the files from an SD card, USB or TFTP, and can check the signature of boot.img."
+    },
+    {
+      "unique-id": "uefi",
+      "node-type": "component",
+      "name": "UEFI firmware",
+      "description": "TF-A and EDK2, in RPI_EFI.fd. Finds the devices, and starts an EFI program from a disk or the network.",
+      "metadata": {
+        "source": "builder/configure.py, builder/patches"
+      }
+    },
+    {
+      "unique-id": "ethernet-drivers",
+      "node-type": "component",
+      "name": "Ethernet drivers",
+      "description": "Our drivers for the built-in port of the Raspberry Pi 3 (USB) and 5 (RP1). The 4 has one in EDK2.",
+      "metadata": {
+        "source": "builder/network"
+      }
+    },
+    {
+      "unique-id": "tpm-drivers",
+      "node-type": "component",
+      "name": "TPM drivers",
+      "description": "Our drivers for a TPM on the SPI pins, such as in a Compute Blade. Only with the option tpm.",
+      "metadata": {
+        "source": "builder/tpm"
+      }
+    },
+    {
+      "unique-id": "certificate-store",
+      "node-type": "data-asset",
+      "name": "Secure Boot certificates",
+      "description": "PK, KEK and db: which keys are trusted. RSA, ECDSA, or ML-DSA-87 for a CA.",
+      "metadata": {
+        "source": "builder/secure.sh"
+      }
+    },
+    {
+      "unique-id": "tpm",
+      "node-type": "system",
+      "name": "TPM 2.0 chip",
+      "description": "Keeps the measurements in registers (PCRs). Optional."
+    },
+    {
+      "unique-id": "boot-server",
+      "node-type": "system",
+      "name": "Boot server",
+      "description": "DHCP, TFTP and HTTP in your network, for example Smee of at-infra-clusters. Gives the firmware files and the EFI program.",
+      "interfaces": [
+        {
+          "unique-id": "boot-server-dhcp",
+          "port": 67,
+          "description": "DHCP: address and boot file"
+        },
+        {
+          "unique-id": "boot-server-tftp",
+          "port": 69,
+          "description": "TFTP: files of the firmware, EFI program"
+        }
+      ]
+    },
+    {
+      "unique-id": "efi-program",
+      "node-type": "system",
+      "name": "EFI program",
+      "description": "What UEFI starts, such as iPXE or a Linux boot loader."
+    },
+    {
+      "unique-id": "boot-network",
+      "node-type": "network",
+      "name": "Local network",
+      "description": "The network of the boards and the boot server."
+    }
+  ],
+  "relationships": [
+    {
+      "unique-id": "build-system-parts",
+      "description": "What it consists of.",
+      "relationship-type": {
+        "composed-of": {
+          "container": "build-system",
+          "nodes": [
+            "firmware-script",
+            "keys-script",
+            "build-container",
+            "board-definitions",
+            "version-pins",
+            "keys",
+            "tests"
+          ]
+        }
+      }
+    },
+    {
+      "unique-id": "raspberry-pi-parts",
+      "description": "What it consists of.",
+      "relationship-type": {
+        "composed-of": {
+          "container": "raspberry-pi",
+          "nodes": [
+            "boot-loader",
+            "uefi",
+            "ethernet-drivers",
+            "tpm-drivers",
+            "certificate-store",
+            "tpm"
+          ]
+        }
+      }
+    },
+    {
+      "unique-id": "boot-network-members",
+      "description": "Machines in the local network.",
+      "relationship-type": {
+        "deployed-in": {
+          "container": "boot-network",
+          "nodes": [
+            "raspberry-pi",
+            "boot-server"
+          ]
+        }
+      }
+    },
+    {
+      "unique-id": "maintainer-builds",
+      "description": "Starts a build, with options.",
+      "relationship-type": {
+        "interacts": {
+          "actor": "maintainer",
+          "nodes": [
+            "firmware-script"
+          ]
+        }
+      }
+    },
+    {
+      "unique-id": "maintainer-signs",
+      "description": "Makes keys, and signs programs.",
+      "relationship-type": {
+        "interacts": {
+          "actor": "maintainer",
+          "nodes": [
+            "keys-script"
+          ]
+        }
+      }
+    },
+    {
+      "unique-id": "maintainer-tests",
+      "description": "Runs the tests.",
+      "relationship-type": {
+        "interacts": {
+          "actor": "maintainer",
+          "nodes": [
+            "tests"
+          ]
+        }
+      }
+    },
+    {
+      "unique-id": "script-reads-board",
+      "description": "Reads what to build for the board.",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "firmware-script"
+          },
+          "destination": {
+            "node": "board-definitions"
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "script-reads-pins",
+      "description": "Reads the pinned sources.",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "firmware-script"
+          },
+          "destination": {
+            "node": "version-pins"
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "script-starts-container",
+      "description": "Starts the build with Docker, and gets the files back.",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "firmware-script"
+          },
+          "destination": {
+            "node": "build-container"
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "container-downloads-sources",
+      "description": "Downloads exactly the pinned commits.",
+      "protocol": "HTTPS",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "build-container"
+          },
+          "destination": {
+            "node": "source-repositories"
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "script-signs-image",
+      "description": "Reads the certificates, and signs boot.img outside the container.",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "firmware-script"
+          },
+          "destination": {
+            "node": "keys"
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "keys-script-uses-keys",
+      "description": "Makes the keys, and signs with them.",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "keys-script"
+          },
+          "destination": {
+            "node": "keys"
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "tests-check-build",
+      "description": "Check the files that it made.",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "tests"
+          },
+          "destination": {
+            "node": "firmware-script"
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "files-to-server",
+      "description": "The files of the zip, put there by the maintainer.",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "firmware-script"
+          },
+          "destination": {
+            "node": "boot-server"
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "program-to-server",
+      "description": "The signed program, put there by the maintainer.",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "keys-script"
+          },
+          "destination": {
+            "node": "boot-server"
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "loader-gets-files",
+      "description": "Loads the firmware over TFTP, or from an SD card.",
+      "protocol": "TCP",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "boot-loader"
+          },
+          "destination": {
+            "node": "boot-server",
+            "interfaces": [
+              "boot-server-tftp"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "loader-starts-uefi",
+      "description": "Starts TF-A and UEFI. With signed boot, only after checking the signature.",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "boot-loader"
+          },
+          "destination": {
+            "node": "uefi"
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "uefi-uses-ethernet",
+      "description": "Sends and receives network packets.",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "uefi"
+          },
+          "destination": {
+            "node": "ethernet-drivers"
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "uefi-asks-address",
+      "description": "Asks for an address and a boot file (PXEClient:Arch:00011).",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "uefi"
+          },
+          "destination": {
+            "node": "boot-server",
+            "interfaces": [
+              "boot-server-dhcp"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "uefi-gets-program",
+      "description": "Downloads the EFI program over TFTP or HTTP.",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "uefi"
+          },
+          "destination": {
+            "node": "boot-server",
+            "interfaces": [
+              "boot-server-tftp"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "uefi-checks-certificate",
+      "description": "Looks for a trusted certificate above the signature.",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "uefi"
+          },
+          "destination": {
+            "node": "certificate-store"
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "uefi-uses-tpm-driver",
+      "description": "Sends commands to the TPM.",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "uefi"
+          },
+          "destination": {
+            "node": "tpm-drivers"
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "driver-measures",
+      "description": "Adds a measurement to a PCR, over SPI.",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "tpm-drivers"
+          },
+          "destination": {
+            "node": "tpm"
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "uefi-starts-program",
+      "description": "Starts the program.",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "uefi"
+          },
+          "destination": {
+            "node": "efi-program"
+          }
+        }
+      }
+    }
+  ],
+  "controls": {
+    "secure-boot": {
+      "description": "UEFI only starts programs that are signed below a certificate in db.",
+      "requirements": [
+        {
+          "requirement-url": "https://raw.githubusercontent.com/0access/at-firmware-raspberry-pi/main/docs/calm/controls/secure-boot.requirement.json",
+          "config": {
+            "control-id": "FW-CTL-001",
+            "name": "Secure Boot",
+            "description": "UEFI only starts programs that are signed below a certificate in db.",
+            "option": "secure-boot",
+            "keys": [
+              "RSA",
+              "ECDSA P-256",
+              "ECDSA P-384",
+              "ECDSA P-521",
+              "ML-DSA-87 (CA only)"
+            ],
+            "on-failure": "the program is not started",
+            "decision": "ADR-7"
+          }
+        }
+      ]
+    },
+    "signed-boot": {
+      "description": "The Raspberry Pi 4 and 5 only load firmware that is signed with our key, after the owner put that key in the EEPROM.",
+      "requirements": [
+        {
+          "requirement-url": "https://raw.githubusercontent.com/0access/at-firmware-raspberry-pi/main/docs/calm/controls/signed-boot.requirement.json",
+          "config": {
+            "control-id": "FW-CTL-002",
+            "name": "Signed boot",
+            "description": "The Raspberry Pi 4 and 5 only load firmware that is signed with our key, after the owner put that key in the EEPROM.",
+            "option": "signed-boot",
+            "keys": [
+              "RSA 2048"
+            ],
+            "on-failure": "the board does not start",
+            "decision": "ADR-7"
+          }
+        }
+      ]
+    },
+    "measured-boot": {
+      "description": "The firmware, its settings and every program that it starts are measured in the TPM.",
+      "requirements": [
+        {
+          "requirement-url": "https://raw.githubusercontent.com/0access/at-firmware-raspberry-pi/main/docs/calm/controls/measured-boot.requirement.json",
+          "config": {
+            "control-id": "FW-CTL-003",
+            "name": "Measured boot",
+            "description": "The firmware, its settings and every program that it starts are measured in the TPM.",
+            "option": "tpm",
+            "registers": [
+              "0",
+              "1",
+              "4",
+              "5",
+              "7"
+            ],
+            "decision": "ADR-11"
+          }
+        }
+      ]
+    },
+    "private-keys": {
+      "description": "No private key is in Git, in a container image or in the firmware.",
+      "requirements": [
+        {
+          "requirement-url": "https://raw.githubusercontent.com/0access/at-firmware-raspberry-pi/main/docs/calm/controls/private-keys.requirement.json",
+          "config": {
+            "control-id": "FW-CTL-004",
+            "name": "Private keys stay outside",
+            "description": "No private key is in Git, in a container image or in the firmware.",
+            "location": "keys/",
+            "signing": "outside the build container",
+            "decision": "ADR-7"
+          }
+        }
+      ]
+    },
+    "pinned-sources": {
+      "description": "Every source is pinned to a commit or digest, and listed with its licence in the result.",
+      "requirements": [
+        {
+          "requirement-url": "https://raw.githubusercontent.com/0access/at-firmware-raspberry-pi/main/docs/calm/controls/pinned-sources.requirement.json",
+          "config": {
+            "control-id": "FW-CTL-005",
+            "name": "Pinned sources",
+            "description": "Every source is pinned to a commit or digest, and listed with its licence in the result.",
+            "pins": "versions.env",
+            "manifest": "firmware.json",
+            "decision": "ADR-2"
+          }
+        }
+      ]
+    }
+  },
+  "flows": [
+    {
+      "unique-id": "flow-build",
+      "name": "Build the firmware",
+      "description": "From a board name to a zip file that is tested.",
+      "metadata": {
+        "use-cases": [
+          "UC-1",
+          "UC-12",
+          "UC-13"
+        ],
+        "decisions": [
+          "ADR-1",
+          "ADR-2",
+          "ADR-3"
+        ]
+      },
+      "transitions": [
+        {
+          "relationship-unique-id": "maintainer-builds",
+          "sequence-number": 1,
+          "description": "firmware.sh build <board> [options]"
+        },
+        {
+          "relationship-unique-id": "script-reads-board",
+          "sequence-number": 2,
+          "description": "Settings, drivers and files of the board"
+        },
+        {
+          "relationship-unique-id": "script-reads-pins",
+          "sequence-number": 3,
+          "description": "Commit of every source"
+        },
+        {
+          "relationship-unique-id": "script-starts-container",
+          "sequence-number": 4,
+          "description": "Build with these settings"
+        },
+        {
+          "relationship-unique-id": "container-downloads-sources",
+          "sequence-number": 5,
+          "description": "Get the pinned commits"
+        },
+        {
+          "relationship-unique-id": "script-starts-container",
+          "sequence-number": 6,
+          "description": "RPI_EFI.fd, boot files and licences",
+          "direction": "destination-to-source"
+        },
+        {
+          "relationship-unique-id": "maintainer-tests",
+          "sequence-number": 7,
+          "description": "tests/files.sh <board>"
+        },
+        {
+          "relationship-unique-id": "tests-check-build",
+          "sequence-number": 8,
+          "description": "Complete, valid, and fits in memory"
+        }
+      ]
+    },
+    {
+      "unique-id": "flow-network-boot",
+      "name": "Start from the network",
+      "description": "A Raspberry Pi without storage starts a program from the network.",
+      "metadata": {
+        "use-cases": [
+          "UC-2",
+          "UC-3",
+          "UC-5"
+        ],
+        "decisions": [
+          "ADR-4",
+          "ADR-6"
+        ]
+      },
+      "transitions": [
+        {
+          "relationship-unique-id": "loader-gets-files",
+          "sequence-number": 1,
+          "description": "Ask for the firmware files"
+        },
+        {
+          "relationship-unique-id": "loader-gets-files",
+          "sequence-number": 2,
+          "description": "config.txt, RPI_EFI.fd, device tree",
+          "direction": "destination-to-source"
+        },
+        {
+          "relationship-unique-id": "loader-starts-uefi",
+          "sequence-number": 3,
+          "description": "Start UEFI"
+        },
+        {
+          "relationship-unique-id": "uefi-uses-ethernet",
+          "sequence-number": 4,
+          "description": "Find the port, and make boot options for this board"
+        },
+        {
+          "relationship-unique-id": "uefi-asks-address",
+          "sequence-number": 5,
+          "description": "DHCP request"
+        },
+        {
+          "relationship-unique-id": "uefi-asks-address",
+          "sequence-number": 6,
+          "description": "Address and boot file",
+          "direction": "destination-to-source"
+        },
+        {
+          "relationship-unique-id": "uefi-gets-program",
+          "sequence-number": 7,
+          "description": "Download the program"
+        },
+        {
+          "relationship-unique-id": "uefi-starts-program",
+          "sequence-number": 8,
+          "description": "Start it, or try again later"
+        }
+      ]
+    },
+    {
+      "unique-id": "flow-secure-boot",
+      "name": "Only start signed software",
+      "description": "A program starts when a trusted certificate is above its signature.",
+      "metadata": {
+        "use-cases": [
+          "UC-6",
+          "UC-7",
+          "UC-8",
+          "UC-9"
+        ],
+        "decisions": [
+          "ADR-7",
+          "ADR-8",
+          "ADR-9"
+        ]
+      },
+      "transitions": [
+        {
+          "relationship-unique-id": "maintainer-signs",
+          "sequence-number": 1,
+          "description": "keys.sh sign <in> <out>"
+        },
+        {
+          "relationship-unique-id": "keys-script-uses-keys",
+          "sequence-number": 2,
+          "description": "Sign with the certificate and its intermediate CAs"
+        },
+        {
+          "relationship-unique-id": "program-to-server",
+          "sequence-number": 3,
+          "description": "Serve the signed program"
+        },
+        {
+          "relationship-unique-id": "uefi-gets-program",
+          "sequence-number": 4,
+          "description": "Download the program"
+        },
+        {
+          "relationship-unique-id": "uefi-checks-certificate",
+          "sequence-number": 5,
+          "description": "Is its certificate below one in db?"
+        },
+        {
+          "relationship-unique-id": "uefi-starts-program",
+          "sequence-number": 6,
+          "description": "Only when it is"
+        }
+      ]
+    },
+    {
+      "unique-id": "flow-signed-boot",
+      "name": "Only start our own firmware",
+      "description": "The boot loader of a Raspberry Pi 4 or 5 checks the firmware itself.",
+      "metadata": {
+        "use-cases": [
+          "UC-10"
+        ],
+        "decisions": [
+          "ADR-7"
+        ]
+      },
+      "transitions": [
+        {
+          "relationship-unique-id": "maintainer-builds",
+          "sequence-number": 1,
+          "description": "firmware.sh build <board> signed-boot"
+        },
+        {
+          "relationship-unique-id": "script-signs-image",
+          "sequence-number": 2,
+          "description": "Sign boot.img with SIGNED_BOOT_KEY"
+        },
+        {
+          "relationship-unique-id": "files-to-server",
+          "sequence-number": 3,
+          "description": "boot.img, boot.sig and config.txt"
+        },
+        {
+          "relationship-unique-id": "loader-gets-files",
+          "sequence-number": 4,
+          "description": "Load them"
+        },
+        {
+          "relationship-unique-id": "loader-starts-uefi",
+          "sequence-number": 5,
+          "description": "Only when the signature belongs to the key in the EEPROM"
+        }
+      ]
+    },
+    {
+      "unique-id": "flow-measured-boot",
+      "name": "Measure what starts",
+      "description": "The TPM shows which software started, so that a disk key can depend on it.",
+      "metadata": {
+        "use-cases": [
+          "UC-11"
+        ],
+        "decisions": [
+          "ADR-11"
+        ]
+      },
+      "transitions": [
+        {
+          "relationship-unique-id": "uefi-uses-tpm-driver",
+          "sequence-number": 1,
+          "description": "Start the TPM"
+        },
+        {
+          "relationship-unique-id": "driver-measures",
+          "sequence-number": 2,
+          "description": "PCR 0 and 7: the firmware and the Secure Boot settings"
+        },
+        {
+          "relationship-unique-id": "uefi-gets-program",
+          "sequence-number": 3,
+          "description": "Download the program"
+        },
+        {
+          "relationship-unique-id": "driver-measures",
+          "sequence-number": 4,
+          "description": "PCR 4: the program"
+        },
+        {
+          "relationship-unique-id": "uefi-starts-program",
+          "sequence-number": 5,
+          "description": "Start it"
+        }
+      ]
+    }
+  ],
+  "adrs": [
+    "decisions.md"
+  ]
+}
