@@ -4,6 +4,7 @@
 keys/
 # build output
 build/
+boards/logo/
 .task/
 .DS_Store
 # work files of docs/tooling
