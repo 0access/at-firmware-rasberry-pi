@@ -36,15 +36,14 @@ ARG BOARD CONFIG
 COPY boards/${BOARD}/config.txt /out/
 RUN [ -z "$CONFIG" ] || echo "$CONFIG" >> /out/config.txt
 
+# Not a part of the build: scripts/firmware.sh runs it first, with the custom boot logo
 FROM tools AS logo
 RUN apt-get update \
  && apt-get install -y --no-install-recommends python3-pil \
  && rm -rf /var/lib/apt/lists/*
 COPY builder/logo.py /usr/local/bin/convert-logo
-# the image of LOGO, or nothing
-# hadolint ignore=DL3022
-COPY --from=logo-image / /in
-RUN mkdir /out && if [ -f /in/logo ]; then convert-logo /in/logo /out/Logo.bmp; fi
+USER nobody
+ENTRYPOINT ["convert-logo"]
 
 FROM edk2 AS sources
 COPY --from=platforms /src/edk2-platforms /src/edk2-platforms
@@ -53,6 +52,8 @@ COPY builder/patches /patches
 COPY builder/tpm /src/edk2-platforms/Platform/RaspberryPi/Tpm
 COPY builder/network /src/edk2-platforms/Platform/RaspberryPi/Network
 COPY builder/tpm.py /usr/local/bin/add-tpm
+COPY builder/ml-dsa.py /usr/local/bin/add-ml-dsa
+RUN add-ml-dsa /src/edk2
 
 # Only for the tests: scripts/firmware.sh build-emulator
 FROM sources AS emulator-source
@@ -64,10 +65,15 @@ RUN build-emulator versal
 FROM scratch AS emulator
 COPY --from=emulator-virt /out/ /
 COPY --from=emulator-versal /out/ /
+# the same with the EDK2 of the Raspberry Pi 5
+FROM scratch AS emulator-pi5
+COPY --from=emulator-virt /out/ /pi5/
 
 FROM sources AS build
 COPY --from=tfa /out /src/tfa
-COPY --from=logo /out /src/logo
+# Logo.bmp, or nothing
+# hadolint ignore=DL3022
+COPY --from=logo-image / /src/logo
 ARG SOURCES PLATFORM TARGET EDK2_FLAGS SETTINGS NETWORK_DRIVER VENDOR VERSION TPM_BUS
 COPY builder/configure.py /usr/local/bin/configure
 COPY builder/edk2.sh /usr/local/bin/build-edk2
@@ -77,7 +83,9 @@ RUN build-edk2
 FROM sources AS licences
 COPY --from=boot /linux-sources /linux-sources
 COPY --from=tfa /out /src/tfa
-COPY --from=logo /out /src/logo
+# Logo.bmp, or nothing
+# hadolint ignore=DL3022
+COPY --from=logo-image / /src/logo
 COPY LICENSE /LICENSE
 COPY builder/licences.sh /usr/local/bin/collect-licences
 ARG PLATFORM

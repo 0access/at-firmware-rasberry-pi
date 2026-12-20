@@ -3,6 +3,7 @@
 
 - SETTINGS (from board.env): "<name>=<number> ...", the default values of the settings in the setup screen
 - add the drivers for USB network adapters, and the one that connects all devices at the start when it is missing
+- use an OpenSSL with elliptic curves, for certificates with ECDSA: see ml-dsa.py
 - NETWORK_DRIVER (from board.env): the driver in builder/network for the Ethernet port of the board
 """
 import os
@@ -11,6 +12,7 @@ import sys
 
 USB_NETWORK = [f"MdeModulePkg/Bus/Usb/UsbNetwork/{n}/{n}.inf" for n in ("NetworkCommon", "UsbCdcEcm", "UsbCdcNcm", "UsbRndis")]
 BOOT_POLICY = "MdeModulePkg/Universal/BootManagerPolicyDxe/BootManagerPolicyDxe.inf"
+OPENSSL = "CryptoPkg/Library/OpensslLib/OpensslLib"
 USB_STORAGE = "  INF MdeModulePkg/Bus/Usb/UsbMassStorageDxe/UsbMassStorageDxe.inf\n"
 
 
@@ -38,6 +40,10 @@ for setting in os.environ.get("SETTINGS", "").split():
     if count != 1:
         sys.exit(f"{dsc}: setting {name} found {count} times")
     print(f"setting {name} = {value}")
+if text.count(f"OpensslLib|{OPENSSL}.inf") != 1:
+    sys.exit(f"{dsc}: no place for OpenSSL")
+lite = "Lite" if os.path.exists(f"edk2/{OPENSSL}FullLite.inf") else ""
+text = text.replace(f"{OPENSSL}.inf", f"{OPENSSL}Full{lite}.inf")
 text += "\n[Components.common]\n" + "".join(f"  {inf}\n" for inf in drivers)
 write(dsc, text)
 

@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/0access/at-firmware-raspberry-pi/main/docs/calm/controls/pinned-sources.requirement.json",
+  "title": "Pinned sources",
+  "description": "Every source is pinned to a commit or digest, and listed with its licence in the result.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "https://calm.finos.org/release/1.0/meta/control-requirement.json"
+    }
+  ],
+  "properties": {
+    "control-id": {
+      "const": "FW-CTL-005"
+    },
+    "name": {
+      "const": "Pinned sources"
+    },
+    "pins": {
+      "type": "string"
+    },
+    "manifest": {
+      "type": "string"
+    },
+    "decision": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "control-id",
+    "name",
+    "description",
+    "pins",
+    "manifest",
+    "decision"
+  ]
+}

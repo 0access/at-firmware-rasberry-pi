@@ -18,7 +18,8 @@ machine() {
   swtpm_setup --tpm2 --tpmstate "$1.state" --pcr-banks sha256 > "$1.setup"
   swtpm socket --tpm2 --tpmstate "dir=$1.state" --ctrl "type=unixio,path=$1.sock" --log "file=$1.swtpm,level=20" 2>/dev/null &
   for _ in {1..50}; do [ -S "$1.sock" ] && break; sleep .1; done
-  qemu-system-aarch64 -M virt -cpu max -m 1G -display none -no-reboot -monitor none -serial "file:$1.log" \
+  # lpa2=off: the EDK2 of the Raspberry Pi 5 stops on a processor with that. The boards do not have it
+  qemu-system-aarch64 -M virt -cpu max,lpa2=off -m 1G -display none -no-reboot -monitor none -serial "file:$1.log" \
     -drive if=pflash,format=raw,readonly=on,file=QEMU_EFI.fd -drive "if=pflash,format=raw,file=$1.fd" \
     -chardev "socket,id=tpm,path=$1.sock" -tpmdev emulator,id=tpm,chardev=tpm -device tpm-tis-device,tpmdev=tpm \
     -netdev "user,id=net,tftp=$1,bootfile=boot.efi" -device virtio-net-pci,netdev=net,romfile= > "$1.qemu" 2>&1 &
@@ -33,10 +34,13 @@ machine() {
   echo "$result" > "$1.result"
   tpm-replay "$1.swtpm" > "$1.tpm"
 }
-for name in first second stranger unsigned; do machine $name & done
+# five at a time
+for name in first second pqc p256 p384; do machine $name & done
+wait
+for name in p521 stranger forged ec-forged unsigned; do machine $name & done
 wait
 failed=0
-for want in first:started second:started stranger:refused unsigned:refused; do
+for want in first:started second:started pqc:started p256:started p384:started p521:started stranger:refused forged:refused ec-forged:refused unsigned:refused; do
   name=${want%:*} result=$(cat "${want%:*}.result")
   if [ "$result" = "${want#*:}" ]; then echo "OK    $name program: $result"
   else

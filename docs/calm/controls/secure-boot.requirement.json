@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/0access/at-firmware-raspberry-pi/main/docs/calm/controls/secure-boot.requirement.json",
+  "title": "Secure Boot",
+  "description": "UEFI only starts programs that are signed below a certificate in db.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "https://calm.finos.org/release/1.0/meta/control-requirement.json"
+    }
+  ],
+  "properties": {
+    "control-id": {
+      "const": "FW-CTL-001"
+    },
+    "name": {
+      "const": "Secure Boot"
+    },
+    "option": {
+      "type": "string"
+    },
+    "keys": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "on-failure": {
+      "type": "string"
+    },
+    "decision": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "control-id",
+    "name",
+    "description",
+    "option",
+    "keys",
+    "on-failure",
+    "decision"
+  ]
+}

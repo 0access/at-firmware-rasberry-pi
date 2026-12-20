@@ -1,0 +1,138 @@
+# Decisions
+
+The choices behind this project (architecture decision records, ADR): why it is like this, and what else was possible. The
+[use cases](use-cases.md) have the requirements.
+
+Follow these in every change. To choose something else, add a new ADR at the end, and write "Replaced by ADR-n" at the status of the
+old one. Do not rewrite an old one, so that the reason stays known. All are accepted unless the status says otherwise.
+
+## ADR-1: Build EDK2 from source, with mainline where possible
+
+Status: accepted
+
+- **Why:** ready-made firmware cannot have our settings, keys, drivers and patches in it.
+- **Choice:** the Raspberry Pi 3 and 4 use mainline EDK2. The 5 uses a community port, because mainline does not support it.
+- **Other options:** the zip files of pftf (no own keys or drivers); one community version for all boards (older, less maintained).
+- **Result:** two versions of EDK2. Code in `builder/` has to compile with both. The Raspberry Pi 5 stays experimental.
+
+## ADR-2: Pin every source, and build in a container
+
+Status: accepted
+
+- **Why:** the same commit has to give the same firmware, on a Mac, on Linux and in GitHub Actions.
+- **Choice:** `versions.env` has a commit or digest for everything. Docker compiles. Docker and a shell are all that you need.
+- **Other options:** following branches (a build can change by itself); tools on the computer (differs per computer).
+- **Result:** updates are done by hand: [Versions](versions.md).
+
+## ADR-3: A board is a folder, and changes to EDK2 are patches that can fail
+
+Status: accepted
+
+- **Why:** new boards and new versions of EDK2 have to be easy, and a change that silently does nothing is dangerous.
+- **Choice:** `boards/<name>/` has everything of one board. Changes are small patches, or scripts that look for a text. They stop the build
+  when that text is gone.
+- **Other options:** a fork of EDK2 (must be merged again for every version).
+- **Result:** an update can stop the build. That is on purpose.
+
+## ADR-4: Find the boot options on every start
+
+Status: accepted
+
+- **Why:** over TFTP the firmware cannot save settings, and saved boot options have the MAC address of one board.
+- **Choice:** our patch finds all devices on every start, replaces the boot options of another board, and keeps trying.
+- **Other options:** one file per board (a lot of work for many machines); settings on the TFTP server (UEFI cannot write there safely).
+- **Result:** one set of files for all boards of a type. Changes in the setup screen are lost without an SD card.
+
+## ADR-5: Settings are in Git, not on the screen
+
+Status: accepted
+
+- **Why:** follows from ADR-4. The standard 3 GB limit of the Raspberry Pi 4 also came back with every start.
+- **Choice:** `SETTINGS` in `board.env` changes the defaults at build time. The 3 GB limit is off.
+- **Result:** another setting needs a new build. Very old systems need `RamLimitTo3GB=1`.
+
+## ADR-6: Write our own Ethernet drivers for the Raspberry Pi 3 and 5
+
+Status: accepted, not tested on hardware
+
+- **Why:** EDK2 has no driver for these ports, and network boot is the main use case.
+- **Choice:** small drivers in `builder/network`, under the licence of EDK2. Linux is only read for facts about the hardware.
+- **Other options:** only USB adapters (an extra part per board, and not all work); porting the Linux driver (GPL, see ADR-12).
+- **Result:** we maintain them. Emulated chips test them, so a test on a real board is still needed.
+
+## ADR-7: Secure Boot and signed boot are two separate options
+
+Status: accepted
+
+- **Why:** they protect different steps, and not every board has both. A mistake can lock a board for ever.
+- **Choice:** both are off by default. Only your own keys are trusted, not those of Microsoft. Signing happens outside the build
+  container, and private keys never go in Git, an image or the firmware.
+- **Other options:** one option for both (the Raspberry Pi 3 cannot do signed boot); keys of Microsoft by default (too many people can
+  then sign).
+- **Result:** nothing here writes a key in the chip. The owner does that, after a warning.
+
+## ADR-8: Post-quantum only for the CA, with ML-DSA-87
+
+Status: accepted
+
+- **Why:** a root CA lives for many years. EDK2 only has ML-DSA-87, and the tools cannot sign programs with ML-DSA.
+- **Choice:** an ML-DSA-87 root or intermediate CA is allowed, with an RSA or ECDSA certificate below it for the programs.
+- **Other options:** ML-DSA-44 and 65 (EDK2 does not know them); waiting (then the root has to be replaced later).
+- **Result:** the Raspberry Pi 5 needs a change to its older EDK2. The documentation says that the boot itself is not quantum-safe.
+
+## ADR-9: ECDSA with the small OpenSSL library of EDK2
+
+Status: accepted
+
+- **Why:** the OpenSSL that the boards use by default has no elliptic curves. The complete one is 124 KB too large for the debug build
+  of the Raspberry Pi 3 with a TPM.
+- **Choice:** `OpensslLibFullLite` for mainline, to which `builder/ml-dsa.py` adds ML-DSA. The older EDK2 of the Raspberry Pi 5 does not have it and uses
+  `OpensslLibFull`; that board has room. Only P-256, P-384 and P-521.
+- **Other options:** the complete library everywhere (does not fit); fewer features on the Raspberry Pi 3.
+- **Result:** two libraries to check when EDK2 is updated. RSA keeps working, and stays the default of `keys.sh create`.
+
+## ADR-10: Do not support revoking a certificate
+
+Status: accepted
+
+- **Why:** UEFI does not look at dates, and a list of revoked certificates (`dbx`) must be updated on every board.
+- **Choice:** to stop an old certificate, trust another CA and build again. `keys.sh sign` refuses what the firmware would refuse.
+- **Result:** use a CA that only signs software.
+
+## ADR-11: The TPM is an option of the build, at one fixed place
+
+Status: accepted, not tested on hardware
+
+- **Why:** the Compute Blade and most modules have the TPM on SPI bus 0, chip select 1. Other boards can use those pins for something else.
+- **Choice:** the option `tpm`, with our own drivers for the SPI controllers. Without a TPM the firmware starts as usual.
+- **Other options:** always on (takes the pins); looking for it on all pins (can disturb other hardware).
+- **Result:** another build per choice. The system gets a device tree, because Linux only finds the TPM that way.
+
+## ADR-12: Open source under BSD-2-Clause-Patent, without GPL code in the firmware
+
+Status: accepted
+
+- **Why:** everyone has to be able to use it and contribute, and the licence has to fit EDK2, OpenSSL and TF-A.
+- **Choice:** the licence of EDK2 itself. Files that are not open source or are GPL stay separate files in the zip.
+- **Other options:** GPL (cannot go back into EDK2); MIT (says nothing about patents).
+- **Result:** drivers cannot be copied from Linux or U-Boot. `licences/` in every zip has the texts.
+
+## ADR-13: Test in emulators, and say what that does not show
+
+Status: accepted
+
+- **Why:** there is no board in GitHub Actions, and firmware that does not start is hard to repair.
+- **Choice:** QEMU with the real boot manager and drivers, simulated chips where QEMU has none, and fixed tool versions.
+- **Other options:** only checking that it compiles; boards in a lab (not there yet).
+- **Result:** the documentation names what is not tested, and asks for tests on hardware.
+
+## ADR-14: The architecture is a CALM model, and the pages are made from it
+
+Status: accepted
+
+- **Why:** drawings made by hand are soon wrong, and nothing can check them.
+- **Choice:** one model in FINOS CALM in `docs/calm`, checked by its schemas. `docs/tooling` makes the pages, the same way in every
+  repository. They are in Git, so that everybody can read them on GitHub.
+- **Other options:** only Mermaid in Markdown (nothing checks that the diagrams agree with each other); pages that are only made in
+  GitHub Actions (not there when you read the repository).
+- **Result:** a change of a part, connection or flow also changes the model. Making the pages needs Docker.

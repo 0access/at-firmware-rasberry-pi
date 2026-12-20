@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/0access/at-firmware-raspberry-pi/main/docs/calm/controls/signed-boot.requirement.json",
+  "title": "Signed boot",
+  "description": "The Raspberry Pi 4 and 5 only load firmware that is signed with our key, after the owner put that key in the EEPROM.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "https://calm.finos.org/release/1.0/meta/control-requirement.json"
+    }
+  ],
+  "properties": {
+    "control-id": {
+      "const": "FW-CTL-002"
+    },
+    "name": {
+      "const": "Signed boot"
+    },
+    "option": {
+      "type": "string"
+    },
+    "keys": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "on-failure": {
+      "type": "string"
+    },
+    "decision": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "control-id",
+    "name",
+    "description",
+    "option",
+    "keys",
+    "on-failure",
+    "decision"
+  ]
+}

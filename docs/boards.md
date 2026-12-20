@@ -5,9 +5,25 @@
 - The firmware shows itself on HDMI and on the serial port (115200 8N1).
 - `scripts/firmware.sh build <board> debug` makes a build that logs to the serial port. It starts more slowly, and on
   the Raspberry Pi 3 and 4 it has no TLS (no HTTPS boot), because it would not fit otherwise.
-- The firmware shows the Raspberry Pi logo when it starts. To use your own, set `LOGO` in `.env` to a PNG, JPEG or BMP file,
-  or build with `LOGO=boards/logo.png scripts/firmware.sh build rpi4`. The build makes it fit in 600 x 400 pixels and 256
-  colours; the background is black. GitHub Actions does not have your `.env`: commit the file, and set `LOGO` in `.env.example`.
+- The firmware shows the Raspberry Pi logo when it starts, or [your own](#custom-boot-logo).
+
+### Custom boot logo
+
+Set `CUSTOM_BOOT_LOGO` in `.env` to a PNG, JPEG or BMP file, or build with
+`CUSTOM_BOOT_LOGO=boards/logo.png scripts/firmware.sh build rpi4`. The build checks the image before it starts with the rest:
+
+| The image | What the build does |
+| --- | --- |
+| at most 600 x 400 pixels | keeps its size, whatever its shape is |
+| larger, with the shape 3:2 (such as 1200 x 800) | makes it 600 x 400 |
+| larger, with another shape | **stops**, and says which size of background makes it 3:2 |
+| more than 256 colours | reduces them to 256 |
+| transparent | puts it on black, the colour of the screen |
+| damaged, empty, completely black, or another type of file | **stops**, and says why |
+
+A build that stops here does not change the files of an earlier build. `tests/logo.sh` tests all of this.
+
+GitHub Actions does not have your `.env`: commit the file, and set `CUSTOM_BOOT_LOGO` in `.env.example`.
 
 ## Raspberry Pi 3 and 4
 
@@ -45,11 +61,14 @@ Known problems, from its [issues](https://github.com/NumberOneGit/rpi5-uefi/issu
 | Test | What it does |
 | --- | --- |
 | `tests/unit.sh` | checks the pins and the board definitions |
+| `tests/logo.sh` | checks and converts all kinds of images for the custom boot logo |
 | `tests/files.sh` | checks the files of a build: complete, valid, and they fit in memory |
 | `tests/boot.sh` | starts the Raspberry Pi 3 build in an emulator (QEMU), up to the boot prompt. Not for a debug build |
 | `tests/netboot.sh` | boots from the network with our boot manager, on the standard arm64 machine of QEMU, and with our Ethernet drivers |
 | `tests/secureboot.sh` | with a CA of its own: signed programs start and others do not, on the same machine |
 | `tests/tpm.sh` | the TPM drivers on simulated SPI buses, and the measurements on the same machine |
+
+The last two can also run with the EDK2 of the Raspberry Pi 5: `tests/secureboot.sh build/emulator/pi5`.
 
 QEMU has no Raspberry Pi 5. It lacks the random number generator and the network port of the Raspberry Pi 4, and its USB
 does not work with the driver of the Raspberry Pi 3. So the drivers of the boards themselves are mostly not tested: test

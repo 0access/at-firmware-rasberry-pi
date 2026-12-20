@@ -7,8 +7,10 @@ umask 077
 read -r key; read -r certs
 base64 -d <<< "$key" > private.key; base64 -d <<< "$certs" > certs.tar; tar -xf certs.tar
 cat > in.efi
-[ -s private.key ] || fail "SIGNING_KEY: not an RSA private key, or a wrong passphrase"
-[ "$(openssl rsa -in private.key -pubout 2>/dev/null)" = "$(openssl x509 -in sign-1.crt -noout -pubkey)" ] ||
+[ -s private.key ] || fail "SIGNING_KEY: not a private key, or a wrong passphrase"
+! grep -q 'Public Key Algorithm: ML-DSA' <<< "$(openssl x509 -in sign-1.crt -noout -text)" ||
+  fail "SIGNING_CERT: ML-DSA is only for a CA. Programs need a signature with RSA or ECDSA"
+[ "$(openssl pkey -in private.key -pubout 2>/dev/null)" = "$(openssl x509 -in sign-1.crt -noout -pubkey)" ] ||
   fail "SIGNING_CERT: the first certificate does not belong to SIGNING_KEY"
 # UEFI does the same check when it starts the program. It does not look at dates.
 cat db-*.crt > db; cat sign-*.crt > chain

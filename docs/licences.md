@@ -29,7 +29,7 @@ What that means when you pass on a build:
   `licences/README.txt` has the place of the source code of the device trees.
 - The boot files may only be used with a Raspberry Pi, and not changed. The Raspberry Pi 5 does not need them.
 - TianoCore has permission to use the Raspberry Pi logo. That is not a permission for you: use
-  [your own logo](boards.md#all-boards) for a product, or ask Raspberry Pi.
+  [your own logo](boards.md#custom-boot-logo) for a product, or ask Raspberry Pi.
 - `NumberOneGit/rpi5-uefi` itself has no licence file. This build does not use files of that repository, only the sources it
   points to, and those have a licence in every source file.
 

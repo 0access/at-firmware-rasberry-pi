@@ -13,7 +13,7 @@ Use both to close that gap. To measure what starts instead of stopping it, see [
 ## Build
 
 ```sh
-scripts/keys.sh create                                  # once; makes keys/
+scripts/keys.sh create                                  # once; makes keys/. For ECDSA: create p256, p384 or p521
 scripts/firmware.sh build rpi4 secure-boot signed-boot
 tests/files.sh rpi4 release-secure-boot-signed-boot
 ```
@@ -58,8 +58,10 @@ SIGNING_CERT=keys/signing-chain.crt
 | `SIGNING_KEY`, `SIGNING_CERT` | what `scripts/keys.sh sign` uses; the certificate first, then those of intermediate CAs |
 | `SIGNED_BOOT_KEY` | the key for `signed-boot` |
 
-- Certificates are PEM or DER, with RSA keys. `SECURE_BOOT_KEK` and `SECURE_BOOT_DB` can have several files, with spaces
-  between them. A build only needs the certificates, so the private key of the CA can stay where it is.
+- Certificates are PEM or DER. The keys are RSA, ECDSA (P-256, P-384 or P-521), or [ML-DSA-87](#a-post-quantum-ca) for a CA. They
+  can be mixed: a P-384 CA can issue a certificate with a P-256 key.
+- `SECURE_BOOT_KEK` and `SECURE_BOOT_DB` can have several files, with spaces between them. A build only needs the certificates,
+  so the private key of the CA can stay where it is.
 - `keys.sh sign` refuses a certificate that this firmware would not accept.
 - **Use a CA that only issues certificates for signing software.** UEFI does not look at the purpose of a certificate or at
   its dates: with the general CA of a company, everyone with a certificate for a web server could sign a boot loader.
@@ -67,9 +69,29 @@ SIGNING_CERT=keys/signing-chain.crt
   certificate, trust a new (intermediate) CA and build the firmware again.
 - To also trust programs that Microsoft signed, add the file with its UEFI CA to `SECURE_BOOT_DB`.
 
-`signed-boot` cannot use a CA: the Raspberry Pi compares with one RSA key of 2048 bits. You can use your own key for it.
+### A post-quantum CA
+
+The root CA can have an ML-DSA-87 key, on every board. EDK2 does not have ML-DSA-44 and 65. The certificate that signs
+programs needs an RSA or ECDSA key, so put an intermediate CA with such a key below the root. `SECURE_BOOT_*` can be one of these
+two:
+
+- The ML-DSA root CA. You can replace the intermediate CA without new firmware, but you cannot revoke an old one.
+- The RSA or ECDSA intermediate CA. A new one needs new firmware, and then the old one no longer works.
+
+Notes:
+
+- Put the certificate of the intermediate CA in `SIGNING_CERT`, after the first one.
+- Each setting has room for 10 KB: one certificate with ML-DSA-87 (7.5 KB) and some others.
+- **This does not make the boot safe against a quantum computer.** It protects who can make an intermediate CA. The signature
+  of the programs is still RSA or ECDSA, and a quantum computer can break both. The same goes for `signed-boot`.
+
+The OpenSSL library with elliptic curves that the firmware uses has no ML-DSA. `builder/ml-dsa.py` adds it.
+
+`tests/secureboot.sh` tests this in an emulator, also with the EDK2 of the Raspberry Pi 5. It has not been tried on a board.
 
 ## Signed boot
+
+This cannot use a CA: the Raspberry Pi compares with one RSA key of 2048 bits, `SIGNED_BOOT_KEY`. It can be your own key.
 
 The zip has `boot.img`, with all files in it, its signature `boot.sig`, and a `config.txt`. Put those three on the TFTP server
 or the FAT32 partition, in place of the separate files. Changes in the setup screen are never saved.

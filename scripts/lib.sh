@@ -53,9 +53,10 @@ load_board() {
 pin() { printf '%s' "${!1:-}"; }
 
 # split_certs <file> <prefix>: write every certificate in a PEM or DER file to <prefix>1.crt, <prefix>2.crt, ...
-# Only certificates: a private key in the same file stays behind.
+# Only certificates: a private key in the same file stays behind. The keys are RSA, ECDSA with one of three curves, or ML-DSA-87
+# (post-quantum) for a CA: EDK2 does not have ML-DSA-44 and 65. OpenSSL before 3.5 and the one of macOS show that as a number.
 split_certs() {
-  local cert text
+  local cert text keys='Public Key Algorithm: (rsaEncryption|ML-DSA-87|2\.16\.840\.1\.101\.3\.4\.3\.19)$|ASN1 OID: (prime256v1|secp384r1|secp521r1)$'
   [ -f "$1" ] || die "$1: no such file (scripts/keys.sh create, or your own: docs/secure-boot.md)"
   if grep -q -- '-----BEGIN' "$1"; then
     awk -v "prefix=$2" '/^-----BEGIN CERTIFICATE-----/ { n++; out = prefix n ".crt" } out { sub(/\r$/, ""); print > out }
@@ -64,18 +65,22 @@ split_certs() {
   [ -f "${2}1.crt" ] || die "$1: there is no certificate in it"
   for cert in "$2"*.crt; do
     text=$(openssl x509 -in "$cert" -noout -text 2>/dev/null) || die "$1: has a certificate that is not valid"
-    grep -q 'Public Key Algorithm: rsaEncryption' <<< "$text" || die "$1: UEFI needs certificates with an RSA key"
+    grep -qE "$keys" <<< "$text" || die "$1: UEFI needs certificates with RSA, ECDSA P-256, P-384 or P-521, or ML-DSA-87 for a CA"
   done
 }
 
 # secure_boot_certs <folder>: the certificates for the firmware, as PK-*.crt, KEK-*.crt and db-*.crt
 secure_boot_certs() {
-  local name file files n
+  local name file files n size cert
   for name in PK KEK DB; do
     file=SECURE_BOOT_$name n=0
     read -ra files <<< "${!file}"
     [ ${#files[@]} -gt 0 ] || die "$file is empty"
     for file in "${files[@]}"; do n=$((n + 1)); split_certs "$file" "$1/${name/DB/db}-$n-"; done
+    # the firmware has a limit of 10 KB for each list (PcdMaxAuthVariableSize)
+    size=0
+    for cert in "$1/${name/DB/db}"-*.crt; do size=$((size + 44 + $(openssl x509 -in "$cert" -outform DER | wc -c))); done
+    [ "$size" -le 10000 ] || die "SECURE_BOOT_$name: the certificates are $size bytes, and only 10000 fit"
   done
   [ "$(find "$1" -name 'PK-*' | wc -l)" -eq 1 ] || die "SECURE_BOOT_PK: needs exactly one certificate"
 }
