@@ -5,3 +5,6 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # the title of its pull requests has to pass tests/names.sh
+    commit-message:
+      prefix: ci

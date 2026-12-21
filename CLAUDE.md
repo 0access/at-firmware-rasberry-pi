@@ -26,6 +26,7 @@ task validate                                                                   
 scripts/firmware.sh build-emulator     # first, for the next three
 tests/netboot.sh; tests/secureboot.sh; tests/tpm.sh
 tests/device-tree.sh rpi5              # the device trees for the standard kernel; needs a build of rpi5
+tests/names.sh <branch> <title>        # naming of branches and pull requests: CONTRIBUTING.md
 tests/logo.sh                          # the custom boot logo; seconds, needs Docker
 tests/boot.sh                          # starts the rpi3 release build; a debug build stops at an assertion in the emulator
 ```

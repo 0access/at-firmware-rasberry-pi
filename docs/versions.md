@@ -29,7 +29,12 @@ puts the zip files in a GitHub release. When a build or a test fails, there is n
 The version is `yyyymm-index`, such as `202612-0`: the year and month (UTC), and an index that starts at 0 in every month. The
 firmware shows it as its version. `scripts/version.sh` prints the next one, from the tags that your clone has.
 
-- Every push to `main` is a release, also one without a pull request or with only documentation.
+- Every change to `main` is a release, also one with only documentation.
+- `main` only takes reviewed pull requests whose builds and tests passed, as one squashed commit: see
+  [CONTRIBUTING.md](../CONTRIBUTING.md#rules-of-main). Only GitHub Actions makes the tags of a release, and nobody can move them.
+- The rules are in `.github/rulesets`. Put them on GitHub once: Settings > Rules > Rulesets > New ruleset > Import a ruleset, one
+  per file. When a build is added to or removed from the workflow, change `protect-main.json` and import it again: `tests/unit.sh`
+  fails until both agree.
 - Releases are made one at a time. When more merges wait, GitHub only builds the last one, and that release has all of them.
 - There are no builds with `secure-boot` or `signed-boot`: GitHub has no keys. Build those yourself. The builds with `tpm` need no keys.
 

@@ -73,6 +73,31 @@ tags v1 202701-x 202701-5-rc 202701-07 backup/202701-3
 check "other tags do not count for the version" version_is 202701 202701-0
 check "version.sh refuses a wrong month" bash -c '! "$0/scripts/version.sh" 202613 >/dev/null 2>&1' "$copy"
 
+# a check that the ruleset requires but the workflow does not run blocks every merge
+workflow_checks() {
+  local workflow=.github/workflows/build.yml
+  { echo validate; echo emulator; echo names
+    sed -n 's/^ *board: \[\(.*\)\]$/\1/p' "$workflow" | tr -d ' ' | tr , '\n'
+    awk '/- board:/ { board = $3 } /option:/ && board { print board "-" $2; board = "" }' "$workflow"
+  } | sort
+}
+same_checks() { [ "$(workflow_checks)" = "$(sed -n 's/.*"context": "\(.*\)",*$/\1/p' .github/rulesets/protect-main.json | sort)" ]; }
+check "the ruleset of main requires every build of the workflow" same_checks
+names() { tests/names.sh "$1" "$2" >/dev/null 2>&1; }
+while IFS='|' read -r want branch title; do
+  if [ "$want" = ok ]; then check "names: $branch, $title" names "$branch" "$title"
+  else check "names: refuses $branch, $title" bash -c '! tests/names.sh "$0" "$1" >/dev/null 2>&1' "$branch" "$title"; fi
+done <<'EOF'
+ok|feat/emmc-of-the-cm5|feat(rpi5): eMMC of the CM5
+ok|feature/rpi4-devicetree|fix!: a device tree for the CM4
+ok|dependabot/github_actions/actions/checkout-7.0.2|ci: bump actions/checkout from 7.0.1 to 7.0.2
+no|Feat/EMMC|feat: eMMC
+no|emmc|feat: eMMC
+no|feat/emmc|Added the eMMC
+no|feat/emmc|feat:eMMC
+no|feat/emmc|feat: the eMMC of the Compute Module 5, also of the CM5 Lite, on every carrier
+EOF
+
 memory_limit_off() { load_board rpi4; [[ " $SETTINGS " == *" RamLimitTo3GB=0 "* ]]; }
 check "rpi4: the memory limit of 3 GB is off" memory_limit_off
 cm5_device_trees() {

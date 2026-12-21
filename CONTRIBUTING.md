@@ -29,7 +29,32 @@ Take passwords and keys out of the log first.
    tests/logo.sh
    ```
 
-6. Open a pull request. Say what it does, and on which boards you tested it.
+6. Open a pull request with a title as below. Say what it does, and on which boards you tested it.
+
+## Names
+
+| What | How | Example |
+| --- | --- | --- |
+| branch | `<type>/<what>`, lower case, words with `-` | `feat/emmc-of-the-cm5` |
+| title of the pull request | [Conventional Commits](https://www.conventionalcommits.org): `<type>(<scope>): <what>`, at most 72 characters; `!` after the type for a change that breaks something | `feat(rpi5): eMMC of the CM5` |
+
+Types: `feat` (new), `fix`, `docs`, `test`, `ci`, `build`, `refactor`, `perf`, `chore`, `revert`. The scope is optional: a board
+(`rpi4`), or a part (`tpm`, `netboot`). `feature/` works for a branch too, but use `feat/`. `tests/names.sh <branch> <title>`
+checks both, and GitHub Actions does the same on every pull request.
+
+## Rules of main
+
+`main` is protected by `.github/rulesets/protect-main.json` (ADR-19):
+
+- only through a pull request, never a direct push, force push or deletion
+- one approving review by someone else than who pushed last; a new push asks for a new review, and every comment has to be resolved
+- all checks of GitHub Actions pass, on a branch that is up to date with `main`
+- squash merge only: the title of the pull request becomes the one signed commit on `main`, and a release (`docs/versions.md`)
+
+Repository admins may merge their own pull request without a review. On GitHub that also skips the checks, so wait until they pass.
+
+`.github/rulesets/protect-release-tags.json` lets only GitHub Actions make a tag `yyyymm-index`. Nobody can change or move one.
+Admins can delete a wrong one.
 
 Never commit keys: `keys/` is not in Git for that reason.
 

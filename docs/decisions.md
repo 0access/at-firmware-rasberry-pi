@@ -184,3 +184,15 @@ Status: accepted, not tested on hardware
 - **Other options:** pinning the `emmc` branch (its EDK2 commit is not on GitHub, and it misses newer changes of master); a driver of our
   own (much work, for a controller that EDK2 already has a driver for); waiting.
 - **Result:** remove the patch when the port has the fix in master. Until then an update of `PI5_PLATFORMS` can stop the build (ADR-3).
+
+## ADR-19: Rulesets in Git protect main, and a workflow checks the names
+
+Status: accepted
+
+- **Why:** every change to `main` is a release (ADR-15), so it has to be reviewed and tested, and its name has to say what it is.
+- **Choice:** rulesets of GitHub, kept in `.github/rulesets` so that they are reviewed like code. `main`: a pull request, one review,
+  all checks, an up-to-date branch, squash merges only, linear history and signed commits; admins may skip the review. Release tags:
+  only GitHub Actions makes them. Names follow Conventional Commits, checked by `tests/names.sh` in a workflow of its own.
+- **Other options:** classic branch protection (one per branch, not in a file); naming rules in the ruleset itself (not certain to
+  work on every GitHub plan); merge commits (a release would not be one commit).
+- **Result:** the files have to be imported by hand after a change. A new build in the workflow is also a new required check.

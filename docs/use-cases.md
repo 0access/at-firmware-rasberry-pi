@@ -236,3 +236,16 @@ How: nothing to do: [Disks of the CM5](systems.md#disks-of-the-cm5). Design: ADR
 
 Not tested: the eMMC itself. QEMU has no Raspberry Pi 5, and nobody has tried this patch on a CM5 with this firmware yet. The build
 only shows that the patch fits the pinned sources and compiles.
+
+## UC-20: Only reviewed and tested changes reach main
+
+Every change to `main` went through a pull request with a review and all tests, and has a name that says what it is. The history of
+`main` is one commit per pull request, and the tags of the releases cannot be moved.
+
+How: [Rules of main](../CONTRIBUTING.md#rules-of-main) and [Names](../CONTRIBUTING.md#names). Design: ADR-15, ADR-19.
+
+- `tests/unit.sh`: "the ruleset of main requires every build of the workflow"
+- `tests/unit.sh`: "names: $branch, $title"
+- `tests/unit.sh`: "names: refuses $branch, $title"
+
+Not tested: the rulesets on GitHub itself. They are files here, and somebody has to import them after every change.
