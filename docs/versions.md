@@ -10,7 +10,8 @@ lists what went into it.
    - `MAINLINE_PLATFORMS` and `MAINLINE_NON_OSI`: these have no releases. Use the commits that
      [pftf/RPi4](https://github.com/pftf/RPi4) uses with that EDK2 release.
    - `PI5_*`: take all of them from one commit of [NumberOneGit/rpi5-uefi](https://github.com/NumberOneGit/rpi5-uefi).
-     Check that `TFA_FLAGS` in `boards/rpi5/board.env` still has the flags of its `build.sh`.
+     Check that `TFA_FLAGS` in `boards/rpi5/board.env` still has the flags of its `build.sh`. When its master has the fix for the eMMC
+     of the CM5, remove `builder/patches/pi5/0002-emmc-of-the-compute-module-5.patch` (ADR-18).
    - `RPI_FIRMWARE`: a [release](https://github.com/raspberrypi/firmware/tags) of the Raspberry Pi firmware.
    - When the build says "no place for ML-DSA", EDK2 changed the OpenSSL library that `builder/ml-dsa.py` adds it to. Look whether the
      new version has ML-DSA and the curves in it already, and change or remove that step.
@@ -22,7 +23,7 @@ The tools of the devcontainer and GitHub Actions are in `scripts/tools.txt`. Cha
 
 ## Release
 
-Merge to `main`. GitHub Actions builds and tests all boards, and the Raspberry Pi 4 also with `devicetree`, then tags the commit and
+Merge to `main`. GitHub Actions builds and tests all boards, the Raspberry Pi 4 also with `devicetree`, and the 4 and 5 with `tpm`, then tags the commit and
 puts the zip files in a GitHub release. When a build or a test fails, there is no tag and no release.
 
 The version is `yyyymm-index`, such as `202612-0`: the year and month (UTC), and an index that starts at 0 in every month. The
@@ -30,6 +31,6 @@ firmware shows it as its version. `scripts/version.sh` prints the next one, from
 
 - Every push to `main` is a release, also one without a pull request or with only documentation.
 - Releases are made one at a time. When more merges wait, GitHub only builds the last one, and that release has all of them.
-- They are the standard builds, without `secure-boot`, `signed-boot` or `tpm`: GitHub has no keys. Build those yourself.
+- There are no builds with `secure-boot` or `signed-boot`: GitHub has no keys. Build those yourself. The builds with `tpm` need no keys.
 
 Updating can change which code is in the firmware. Check the table in [Licences](licences.md) after it.

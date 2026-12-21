@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-2-Clause-Patent AND MIT
 /*
- * The RP1 chip of the Raspberry Pi 5 (Ethernet and USB), described for the standard Linux kernel, such as that of Talos.
+ * The RP1 chip of the Raspberry Pi 5 (Ethernet, USB, and SPI for a TPM), described for the standard Linux kernel, such as that of Talos.
  *
  * The device tree of Raspberry Pi has a node "rp1", which only their own kernel can use. The standard kernel looks for
  * "rp1_nexus". Each kernel ignores the node of the other, so with both in it one device tree works for both.
@@ -123,6 +123,26 @@
 							snps,parkmode-disable-ss-quirk;
 							snps,tx-max-burst = /bits/ 8 <8>;
 							snps,tx-thr-num-pkt = /bits/ 8 <2>;
+						};
+
+						// SPI bus 0 with the TPM of docs/tpm.md, the same as in rp1-common.dtsi. The build with the option tpm
+						// turns it on. UEFI has set GPIO 9 to 11 to SPI by then.
+						tpm_spi: spi@40050000 {
+							compatible = "snps,dw-apb-ssi";
+							reg = <0x00 0x40050000  0x0 0x130>;
+							interrupts = <19 4>;
+							clocks = <&nexus_clocks 12>; // CLK_SYS
+							clock-names = "ssi_clk";
+							#address-cells = <1>;
+							#size-cells = <0>;
+							cs-gpios = <&nexus_gpio 8 1>, <&nexus_gpio 7 1>;
+							status = "disabled";
+
+							tpm@1 {
+								compatible = "infineon,slb9670", "tcg,tpm_tis-spi";
+								reg = <1>;
+								spi-max-frequency = <32000000>;
+							};
 						};
 					};
 				};

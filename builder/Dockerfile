@@ -33,9 +33,13 @@ ARG BOOT_SOURCE BOOT_FILES DTB_SOURCE DTB_FILES
 COPY builder/boot.sh /usr/local/bin/collect-boot
 RUN collect-boot
 # our own changes to the device tree
-ARG DEVICE_TREE_OVERLAY
+# With the option tpm, the node with the label tpm_spi is turned on
+ARG DEVICE_TREE_OVERLAY TPM_BUS
 COPY builder/devicetree /devicetree
-RUN [ -z "$DEVICE_TREE_OVERLAY" ] || dtc -@ -I dts -O dtb -o "/out/overlays/$DEVICE_TREE_OVERLAY.dtbo" "/devicetree/$DEVICE_TREE_OVERLAY.dts"
+RUN [ -z "$DEVICE_TREE_OVERLAY" ] || { \
+      dtbo=/out/overlays/$DEVICE_TREE_OVERLAY.dtbo; \
+      dtc -@ -I dts -O dtb -o "$dtbo" "/devicetree/$DEVICE_TREE_OVERLAY.dts" \
+      && if [ -n "$TPM_BUS" ]; then fdtput -t s "$dtbo" "$(fdtget "$dtbo" /__symbols__ tpm_spi)" status okay; fi; }
 ARG BOARD CONFIG
 COPY boards/${BOARD}/config.txt /out/
 RUN [ -z "$CONFIG" ] || echo "$CONFIG" >> /out/config.txt

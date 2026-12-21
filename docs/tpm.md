@@ -10,10 +10,24 @@ modules for the GPIO pins use the same place.
 
 **Not tested on real hardware yet.** The drivers are tested against simulated SPI buses, and the measurements in QEMU.
 
+## Compute Modules
+
+The CM4 and CM5 have the chip of the Raspberry Pi 4 and 5, and GPIO 7 to 11 on their connector. So the same builds work for them:
+`rpi4 tpm` for a CM4, and `rpi5 tpm` for a CM5. Every release has both: `rpi4-uefi-<version>-tpm.zip` and
+`rpi5-uefi-<version>-tpm.zip`. The carrier board has to connect the TPM to those pins, as the Compute Blade does.
+
+| | CM4 | CM5 |
+| --- | --- | --- |
+| UEFI measures | `builder/tpm/Tpm2DeviceLib/Spi.c` | `Rp1Spi.c`, through the RP1 chip |
+| the kernel of Raspberry Pi | the overlay `tpm-slb9670` in `config.txt` | the same |
+| the standard kernel, such as Talos | the same overlay | the SPI bus and TPM in `rp1-nexus` ([Systems](systems.md#a-tpm-with-the-standard-kernel)) |
+
+Not tested on a Compute Module either.
+
 ## Build
 
 ```sh
-scripts/firmware.sh build rpi4 tpm                          # for the Compute Blade with a CM4; also rpi3 and rpi5
+scripts/firmware.sh build rpi4 tpm                          # for the Compute Blade with a CM4; rpi5 for a CM5, also rpi3
 scripts/firmware.sh build rpi4 secure-boot signed-boot tpm  # with everything
 ```
 

@@ -44,7 +44,7 @@ TianoCore does not support the Raspberry Pi 5. This build uses the sources of
 | Works according to that project | Does not work |
 | --- | --- |
 | HDMI, serial port, USB, SD card, NVMe (PCIe) | Fan control and GPIO of the RP1 chip |
-| Clock, random numbers | eMMC of the CM5: start from NVMe or USB |
+| Clock, random numbers | eMMC of the CM5: only with our patch from its `emmc` branch ([Systems](systems.md#disks-of-the-cm5)) |
 
 This project adds a driver for the built-in Ethernet port (`builder/network/Rp1EthernetDxe`) and one for a
 [TPM](tpm.md). See [Network boot](netboot.md#raspberry-pi-5).
@@ -63,6 +63,7 @@ Known problems, from its [issues](https://github.com/NumberOneGit/rpi5-uefi/issu
 | `tests/unit.sh` | checks the pins and the board definitions |
 | `tests/logo.sh` | checks and converts all kinds of images for the custom boot logo |
 | `tests/files.sh` | checks the files of a build: complete, valid, and they fit in memory |
+| `tests/device-tree.sh` | the device trees of the Raspberry Pi 5 and CM5 for the standard Linux kernel, without starting a kernel |
 | `tests/boot.sh` | starts the Raspberry Pi 3 build in an emulator (QEMU), up to the boot prompt. Not for a debug build |
 | `tests/netboot.sh` | boots from the network with our boot manager, on the standard arm64 machine of QEMU, and with our Ethernet drivers |
 | `tests/secureboot.sh` | with a CA of its own: signed programs start and others do not, on the same machine |

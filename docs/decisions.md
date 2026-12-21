@@ -158,3 +158,29 @@ Status: accepted
 - **Other options:** a device tree by default: systems that need ACPI, such as Windows and ESXi, would stop working; both (`1`): Linux
   then takes the device tree, so it changes the same for every Linux; a board folder of its own: a copy of all files of the board.
 - **Result:** one more build in every release. The Raspberry Pi 5 is not changed: it always has a device tree.
+
+## ADR-17: Describe the RP1 chip a second time, for the standard Linux kernel
+
+Status: accepted, not tested on hardware
+
+- **Why:** Talos and Kairos use the standard kernel. It does not understand how the device tree of Raspberry Pi describes the RP1
+  chip, so it finds no Ethernet port on a Raspberry Pi 5 or CM5.
+- **Choice:** an overlay (`builder/devicetree/rp1-nexus.dts`) adds the description of the standard kernel next to that of Raspberry
+  Pi, and the firmware fills in the MAC address and the PHY of the board when it starts. Each kernel ignores the other description.
+  It has the SPI bus of the TPM too, which only the option `tpm` turns on (ADR-11).
+- **Other options:** replacing the description of Raspberry Pi (their kernel stops working); a zip per system (twice the files, and
+  the user has to choose); ACPI (Linux has no ACPI driver for the RP1 chip).
+- **Result:** the overlay is MIT, from Linux, and a separate file in the zip (ADR-12). A change of the device trees of Raspberry Pi
+  can break it: `tests/device-tree.sh` checks every device tree of the board.
+
+## ADR-18: The eMMC of the CM5 with a patch from the emmc branch of the port
+
+Status: accepted, not tested on hardware
+
+- **Why:** without the eMMC, a CM5 can only start a system from NVMe, USB or the network. The port that we use (ADR-1) has a fix in its
+  `emmc` branch, but not in the version that we pin.
+- **Choice:** that fix as our patch `builder/patches/pi5/0002-emmc-of-the-compute-module-5.patch`, on the sources of `versions.env`.
+  It keeps the line that turns on the power of the WiFi, which the fix removes.
+- **Other options:** pinning the `emmc` branch (its EDK2 commit is not on GitHub, and it misses newer changes of master); a driver of our
+  own (much work, for a controller that EDK2 already has a driver for); waiting.
+- **Result:** remove the patch when the port has the fix in master. Until then an update of `PI5_PLATFORMS` can stop the build (ADR-3).

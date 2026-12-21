@@ -29,6 +29,12 @@ for dtb in *.dtb; do
   clock=$(fdtget out $nexus/clocks@40018000 phandle)
   [ "$(fdtget out $eth clocks)" = "$clock 12 $clock 12 $clock 16 $clock 29" ] || fail "clocks of the port"
   [ "$(fdtget out $nexus/clocks@40018000 clocks)" = "$(fdtget out "$(fdtget out /__symbols__ clk_xosc)" phandle)" ] || fail "clock of the RP1"
-  echo "checked $dtb, PHY $(fdtget out "$old" reg)"
+  # the TPM: only on with the option tpm
+  spi=$nexus/spi@40050000
+  want=disabled; [ -z "$TPM" ] || want=okay
+  [ "$(fdtget out $spi status)" = $want ] || fail "the SPI bus of the TPM is not $want"
+  [ "$(fdtget out $spi clocks)" = "$clock 12" ] || fail "clock of the SPI bus"
+  [ "$(fdtget out $spi/tpm@1 reg)" = 1 ] || fail "the TPM is not at chip select 1"
+  echo "checked $dtb, PHY $(fdtget out "$old" reg), TPM $want"
 done
 exit $failed

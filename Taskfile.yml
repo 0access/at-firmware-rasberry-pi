@@ -46,6 +46,11 @@ tasks:
     cmds:
       - tests/logo.sh
 
+  test:devicetree:
+    desc: "Check the device trees of a build for the standard Linux kernel. Usage: task test:devicetree -- rpi5"
+    cmds:
+      - tests/device-tree.sh {{.CLI_ARGS}}
+
   test:boot:
     desc: Start the Raspberry Pi 3 build in an emulator, up to the boot prompt
     cmds:

@@ -123,17 +123,20 @@ Not tested: the check by the EEPROM.
 
 ## UC-11: Measure what starts (trusted boot with a TPM)
 
-On a Compute Blade or with a TPM on the GPIO pins, I can bind a disk key to the software that started.
+On a Compute Blade with a CM4 or CM5, or with a TPM on the GPIO pins, I can bind a disk key to the software that started.
 
-How: build with `tpm`: [Trusted boot](tpm.md). Design: ADR-11.
+How: the zip `rpi4-uefi-<version>-tpm.zip` or `rpi5-uefi-<version>-tpm.zip` of a release, or build with `tpm`:
+[Trusted boot](tpm.md). Design: ADR-11, ADR-15.
 
 - `tests/tpm-inside.sh`: "the program is measured in PCR 4"
 - `tests/tpm-inside.sh`: "PCR 4: another value for another program"
 - `tests/tpm-inside.sh`: "the same after a second start"
 - `tests/secureboot-inside.sh`: "PCR 7 is the same for two certificates of the CA"
 - `tests/unit.sh`: "$board: TPM driver"
+- `tests/device-tree-inside.sh`: "TPM $want"
 
-Not tested: a real TPM, and the SPI controllers and pins.
+Not tested: a real TPM, a Compute Module, and the SPI controllers and pins. On a CM5, Linux finding the TPM through the description
+for the standard kernel.
 
 ## UC-12: Show my own logo
 
@@ -208,3 +211,28 @@ How: the zip `rpi4-uefi-<version>-devicetree.zip` of a release, or build with `d
 - `tests/unit.sh`: "refuses devicetree on a board without SystemTableMode"
 
 Not tested: Linux or Talos on a board with this firmware. QEMU cannot start a Raspberry Pi 4 build.
+
+## UC-18: Start Talos or Kairos on a Raspberry Pi 5 or Compute Module 5
+
+A Raspberry Pi 5, 500 or CM5 starts a system with the standard Linux kernel, such as Talos, from the network, and that kernel finds
+the Ethernet port with the MAC address of the board. One zip works for all of them.
+
+How: `rpi5-uefi-<version>.zip`: [Systems](systems.md). Design: ADR-6, ADR-17.
+
+- `tests/unit.sh`: "rpi5: the device trees of the Compute Module 5"
+- `tests/device-tree-inside.sh`: "checked $dtb, PHY"
+- `tests/device-tree.sh`: "$BOARD: device trees"
+
+Not tested: a kernel on these device trees, and Talos itself. QEMU cannot start a Raspberry Pi 5.
+
+## UC-19: Start a system from the eMMC of a Compute Module 5
+
+UEFI finds the eMMC of a CM5 and the SD card of a CM5 Lite, so a system that is installed there starts.
+
+How: nothing to do: [Disks of the CM5](systems.md#disks-of-the-cm5). Design: ADR-1, ADR-3, ADR-18.
+
+- `tests/unit.sh`: "rpi5: the patch for the eMMC knows the CM5 and the CM5 Lite"
+- `tests/files.sh`: "all ${#files[@]} files are there"
+
+Not tested: the eMMC itself. QEMU has no Raspberry Pi 5, and nobody has tried this patch on a CM5 with this firmware yet. The build
+only shows that the patch fits the pinned sources and compiles.

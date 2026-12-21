@@ -52,6 +52,11 @@ jobs:
         include:
           - board: rpi4
             option: devicetree
+          # measured boot with a TPM, for the Compute Blade with a CM4 or CM5 (docs/tpm.md). Needs no keys
+          - board: rpi4
+            option: tpm
+          - board: rpi5
+            option: tpm
     name: ${{ matrix.board }}${{ matrix.option && format('-{0}', matrix.option) || '' }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 60
@@ -66,6 +71,9 @@ jobs:
           fetch-depth: 0 # git describe needs the tags
       - run: scripts/firmware.sh build "$BOARD" ${OPTION:+"$OPTION"}
       - run: tests/files.sh "$BOARD" "release${OPTION:+-$OPTION}"
+      - name: The device tree for the standard Linux kernel
+        if: matrix.board == 'rpi5'
+        run: tests/device-tree.sh "$BOARD" "release${OPTION:+-$OPTION}"
       - name: Start it in an emulator
         if: matrix.board == 'rpi3' # the emulator cannot do this for the other boards: docs/boards.md
         run: tests/boot.sh

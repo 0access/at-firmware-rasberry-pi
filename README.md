@@ -41,6 +41,7 @@ The firmware keeps its settings in `RPI_EFI.fd` itself, so replacing that file r
 - [Use cases](docs/use-cases.md): what it is for, and the tests that show that it works
 - [Decisions](docs/decisions.md): why it is built like this
 - [Architecture](docs/architecture.md): the parts and how they work together, in diagrams
+- [Systems](docs/systems.md): which zip for which system, such as Talos on a Raspberry Pi 5 or CM5
 - [Network boot](docs/netboot.md): how it works, setting it up, the settings
 - [Secure Boot and signed boot](docs/secure-boot.md): only start software that you signed, with your own CA if you have one
 - [Trusted boot with a TPM](docs/tpm.md): for a TPM on the GPIO pins, such as in a Compute Blade

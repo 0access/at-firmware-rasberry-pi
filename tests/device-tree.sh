@@ -14,10 +14,11 @@ require docker
 [ -f "$FILES/RPI_EFI.fd" ] || die "$FILES: no build (scripts/firmware.sh build $BOARD)"
 config() { sed -n "s/^$1=//p" "$FILES/config.txt"; }
 limit=$(( $(config device_tree_end) - $(config device_tree_address) ))
+tpm=''; [[ ${2:-} != *-tpm* ]] || tpm=1
 
 test_image
 read -ra dtb <<< "$DTB_FILES"
 COPYFILE_DISABLE=1 tar --no-xattrs -cf - -C "$FILES" "${dtb[@]}" -C "$PWD/$FILES/overlays" "$DEVICE_TREE_OVERLAY.dtbo" \
   -C "$ROOT/builder/devicetree" Rp1Ethernet.c -C "$ROOT/tests" device-tree.c |
-  docker run --rm -i --network none -e "OVERLAY=$DEVICE_TREE_OVERLAY" -e "LIMIT=$limit" "$TEST_IMAGE" device-tree || die "$BOARD: device tree test failed"
+  docker run --rm -i --network none -e "OVERLAY=$DEVICE_TREE_OVERLAY" -e "LIMIT=$limit" -e "TPM=$tpm" "$TEST_IMAGE" device-tree || die "$BOARD: device tree test failed"
 ok "$BOARD: device trees"

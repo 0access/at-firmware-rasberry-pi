@@ -75,6 +75,16 @@ check "version.sh refuses a wrong month" bash -c '! "$0/scripts/version.sh" 2026
 
 memory_limit_off() { load_board rpi4; [[ " $SETTINGS " == *" RamLimitTo3GB=0 "* ]]; }
 check "rpi4: the memory limit of 3 GB is off" memory_limit_off
+cm5_device_trees() {
+  local dtb
+  load_board rpi5
+  for dtb in bcm2712-rpi-cm5-cm5io bcm2712-rpi-cm5-cm4io bcm2712-rpi-cm5l-cm5io bcm2712-rpi-cm5l-cm4io; do
+    [[ " $DTB_FILES " == *" $dtb.dtb "* ]] || return 1
+  done
+}
+check "rpi5: the device trees of the Compute Module 5" cm5_device_trees
+emmc_patch() { grep -q 'case 0x18: // CM5' "$1" && grep -q 'case 0x1a: // CM5 Lite' "$1"; }
+check "rpi5: the patch for the eMMC knows the CM5 and the CM5 Lite" emmc_patch builder/patches/pi5/0002-emmc-of-the-compute-module-5.patch
 acpi_by_default() { load_board rpi4; [[ " $SETTINGS " == *" SystemTableMode=0 "* ]]; }
 check "rpi4: ACPI by default" acpi_by_default
 device_tree_option() {
