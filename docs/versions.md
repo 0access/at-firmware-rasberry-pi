@@ -22,8 +22,8 @@ The tools of the devcontainer and GitHub Actions are in `scripts/tools.txt`. Cha
 
 ## Release
 
-Merge to `main`. GitHub Actions builds and tests all boards, then tags the commit and puts the zip files in a GitHub release. When
-a build or a test fails, there is no tag and no release.
+Merge to `main`. GitHub Actions builds and tests all boards, and the Raspberry Pi 4 also with `devicetree`, then tags the commit and
+puts the zip files in a GitHub release. When a build or a test fails, there is no tag and no release.
 
 The version is `yyyymm-index`, such as `202612-0`: the year and month (UTC), and an index that starts at 0 in every month. The
 firmware shows it as its version. `scripts/version.sh` prints the next one, from the tags that your clone has.

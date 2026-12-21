@@ -147,3 +147,14 @@ Status: accepted
 - **Other options:** a tag `v*` made by hand (how it was before); semantic versions (somebody has to choose the number, and there is no
   API that it says something about).
 - **Result:** a tag always has tested files. A change of only the documentation is a release too. Runs on `main` wait for each other.
+
+## ADR-16: A device tree is an option of the Raspberry Pi 4 build, ACPI stays the default
+
+Status: accepted
+
+- **Why:** with ACPI, Linux does not see all hardware of the Raspberry Pi 4. On a Compute Module 4 the USB 2.0 controller is missing,
+  so Talos finds no USB disk. The setting cannot be changed on the screen of a board that starts from the network (ADR-5).
+- **Choice:** the option `devicetree` sets `SystemTableMode=2`. Releases have a second zip of the Raspberry Pi 4 with it.
+- **Other options:** a device tree by default: systems that need ACPI, such as Windows and ESXi, would stop working; both (`1`): Linux
+  then takes the device tree, so it changes the same for every Linux; a board folder of its own: a copy of all files of the board.
+- **Result:** one more build in every release. The Raspberry Pi 5 is not changed: it always has a device tree.

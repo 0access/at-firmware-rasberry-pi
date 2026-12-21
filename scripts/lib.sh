@@ -49,6 +49,12 @@ load_board() {
   : "${DTB_SOURCE:=RPI_FIRMWARE}" "${TFA_FLAGS:=}" "${EDK2_FLAGS_DEBUG:=}" "${SETTINGS:=}" "${NETWORK_DRIVER:=}" "${DEVICE_TREE_OVERLAY:=}" "${TPM_OVERLAY:=}" "${TPM_BUS:=Spi}"
 }
 
+# device_tree_only: the system gets a device tree and not ACPI (SystemTableMode=2), for the options devicetree and tpm
+device_tree_only() {
+  [[ " $SETTINGS " =~ \ SystemTableMode=[0-9]+\  ]] || die "$BOARD: always gives the system a device tree; there is no SystemTableMode"
+  SETTINGS=$(sed -E 's/(^| )SystemTableMode=[0-9]+/\1SystemTableMode=2/' <<< "$SETTINGS")
+}
+
 # pin <key>: the value in versions.env, or nothing
 pin() { printf '%s' "${!1:-}"; }
 

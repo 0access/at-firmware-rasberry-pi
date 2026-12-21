@@ -51,6 +51,19 @@ of the platform, in `edk2-platforms/Platform/RaspberryPi`; the build stops when 
 | `RamLimitTo3GB` | 4 | 1: use only 3 GB of memory, for old operating systems; here 0 |
 | `SystemTableMode` | 4, 5 | how the hardware is described to the system; 0: ACPI, 1: both, 2: device tree |
 
+### Device tree or ACPI
+
+The Raspberry Pi 4 gives the system ACPI by default: Windows, VMware ESXi and most Linux distributions start with it. With ACPI,
+Linux does not see all hardware. On a Compute Module 4 the USB 2.0 controller is missing, so a system on a USB disk, such as Talos,
+finds no disk to install on.
+
+Build with the option `devicetree` for those (`SystemTableMode=2`). The memory limit stays off. Every release has this build as
+`rpi4-uefi-<version>-devicetree.zip`. The Raspberry Pi 5 always gives a device tree, and the option `tpm` also chooses one.
+
+```sh
+scripts/firmware.sh build rpi4 devicetree      # makes build/rpi4/release-devicetree/
+```
+
 ## Network adapters
 
 | Board | Built-in Ethernet | USB adapters |

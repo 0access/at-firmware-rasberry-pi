@@ -2,7 +2,7 @@
 # Build the UEFI firmware of a Raspberry Pi. Needs Docker and zip.
 #
 #   scripts/firmware.sh list                    the boards
-#   scripts/firmware.sh build <board> [debug] [secure-boot] [signed-boot] [tpm]
+#   scripts/firmware.sh build <board> [debug] [secure-boot] [signed-boot] [tpm] [devicetree]
 #                                               make build/<board>/<release|debug>[-<option>...]/:
 #                                                 files/         contents of the boot partition (FAT32)
 #                                                 <board>-*.zip  the same, as one file
@@ -13,6 +13,8 @@
 #                       Both need keys: scripts/keys.sh create, or your own CA (docs/secure-boot.md)
 #                       tpm: measure everything that starts in a TPM 2.0 chip, such as the one of the Compute Blade
 #                            (docs/tpm.md)
+#                       devicetree: the system gets a device tree and not ACPI, for Talos on a Compute Module 4
+#                                   (docs/netboot.md#device-tree-or-acpi). The Raspberry Pi 5 always gets one
 #   scripts/firmware.sh build-emulator          make build/emulator/, the firmware for tests/netboot.sh
 #
 # CUSTOM_BOOT_LOGO: your own boot logo, a PNG, JPEG or BMP file. It is checked and converted first (docs/boards.md)
@@ -57,7 +59,7 @@ convert_logo() {
 }
 
 cmd_build() {
-  local flags option certs logo content=files SECURE_BOOT=0 SIGNED_BOOT=0 TPM=0 CONFIG='' tpm_bus=''
+  local flags option certs logo content=files SECURE_BOOT=0 SIGNED_BOOT=0 TPM=0 DEVICE_TREE=0 CONFIG='' tpm_bus=''
   [ $# -ge 1 ] || usage
   load_board "$1"; shift
   TARGET=RELEASE flags=$EDK2_FLAGS
@@ -69,17 +71,19 @@ cmd_build() {
       signed-boot) SIGNED_BOOT=1 content=signed ;;
       # the code that measures what starts is a part of Secure Boot. Without keys that does not stop anything.
       tpm) TPM=1 flags+=" -D SECURE_BOOT_ENABLE=TRUE" ;;
-      *) die "unknown option '$option' (debug, secure-boot, signed-boot, tpm)" ;;
+      devicetree) DEVICE_TREE=1 ;;
+      *) die "unknown option '$option' (debug, secure-boot, signed-boot, tpm, devicetree)" ;;
     esac
   done
   [ "$SIGNED_BOOT" = 0 ] || [ "$BOARD" != rpi3 ] || die "rpi3: its boot loader cannot check a signature"
+  [ "$DEVICE_TREE" = 0 ] || device_tree_only
   if [ "$TPM" = 1 ]; then
     [ -n "$TPM_OVERLAY" ] || die "$BOARD: there is no TPM driver for this board"
     BOOT_FILES+=" $TPM_OVERLAY"
     CONFIG=dtoverlay=$(basename "$TPM_OVERLAY" .dtbo)
     tpm_bus=$TPM_BUS
     # Linux only finds a TPM on the SPI bus with a device tree, not with ACPI
-    SETTINGS=${SETTINGS/SystemTableMode=0/SystemTableMode=2}
+    device_tree_only
   fi
   certs=$(mktemp -d)   # only certificates, never the private keys
   [ "$SECURE_BOOT$SIGNED_BOOT" = 00 ] || require openssl
@@ -100,6 +104,7 @@ cmd_build() {
   [ "$SECURE_BOOT" = 0 ] || OUT+=-secure-boot
   [ "$SIGNED_BOOT" = 0 ] || OUT+=-signed-boot
   [ "$TPM" = 0 ] || OUT+=-tpm
+  [ "$DEVICE_TREE" = 0 ] || OUT+=-devicetree
   ZIP=$BOARD-uefi-$VERSION${OUT#release}.zip
   ZIP=${ZIP/-uefi-${VERSION}debug/-uefi-$VERSION-debug}
   OUT=build/$BOARD/$OUT

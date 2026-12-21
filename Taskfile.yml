@@ -37,7 +37,7 @@ tasks:
       - tests/unit.sh
 
   test:files:
-    desc: "Check the files of a build. Usage: task test:files -- <board> [debug][-secure-boot][-signed-boot][-tpm]"
+    desc: "Check the files of a build. Usage: task test:files -- <board> [debug][-secure-boot][-signed-boot][-tpm][-devicetree]"
     cmds:
       - tests/files.sh {{.CLI_ARGS}}
 
@@ -87,7 +87,7 @@ tasks:
       - scripts/firmware.sh list
 
   firmware:build:
-    desc: "Build the firmware of a board. Usage: task firmware:build -- <board> [debug] [secure-boot] [signed-boot] [tpm]"
+    desc: "Build the firmware of a board. Usage: task firmware:build -- <board> [debug] [secure-boot] [signed-boot] [tpm] [devicetree]"
     cmds:
       - scripts/firmware.sh build {{.CLI_ARGS}}
 

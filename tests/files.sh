@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Check the files of a build, without starting it.
 #
-#   tests/files.sh <board> [release|debug][-secure-boot][-signed-boot][-tpm]
+#   tests/files.sh <board> [release|debug][-secure-boot][-signed-boot][-tpm][-devicetree]
 # shellcheck source=../scripts/lib.sh
 . "$(dirname "$0")/../scripts/lib.sh"
 [ $# -ge 1 ] || usage 1

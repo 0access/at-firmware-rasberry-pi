@@ -195,3 +195,16 @@ How: nothing to do: [Release](versions.md#release). Design: ADR-13, ADR-15.
 - `tests/unit.sh`: "other tags do not count for the version"
 
 Not tested: the steps in GitHub Actions that make the tag and the release. They only run on `main`.
+
+## UC-17: Start Talos on a Compute Module 4
+
+A Raspberry Pi 4 or Compute Module 4 starts a system that needs a device tree, such as Talos, from the network, with all its memory.
+
+How: the zip `rpi4-uefi-<version>-devicetree.zip` of a release, or build with `devicetree`:
+[Device tree or ACPI](netboot.md#device-tree-or-acpi). Design: ADR-5, ADR-16.
+
+- `tests/unit.sh`: "rpi4 devicetree: a device tree and all memory"
+- `tests/unit.sh`: "rpi4: ACPI by default"
+- `tests/unit.sh`: "refuses devicetree on a board without SystemTableMode"
+
+Not tested: Linux or Talos on a board with this firmware. QEMU cannot start a Raspberry Pi 4 build.

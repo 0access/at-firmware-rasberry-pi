@@ -47,30 +47,36 @@ jobs:
       fail-fast: false
       matrix:
         board: [rpi3, rpi4, rpi5]
-    name: ${{ matrix.board }}
+        option: [""] # a key of the matrix, so that include adds a build and does not change the one of rpi4
+        # a device tree and not ACPI, for Talos on a Compute Module 4 (docs/netboot.md#device-tree-or-acpi)
+        include:
+          - board: rpi4
+            option: devicetree
+    name: ${{ matrix.board }}${{ matrix.option && format('-{0}', matrix.option) || '' }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 60
     env:
       BOARD: ${{ matrix.board }}
+      OPTION: ${{ matrix.option }}
       VERSION: ${{ needs.validate.outputs.version }} # empty when it is not a release: then from git describe
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0 # git describe needs the tags
-      - run: scripts/firmware.sh build "$BOARD"
-      - run: tests/files.sh "$BOARD"
+      - run: scripts/firmware.sh build "$BOARD" ${OPTION:+"$OPTION"}
+      - run: tests/files.sh "$BOARD" "release${OPTION:+-$OPTION}"
       - name: Start it in an emulator
         if: matrix.board == 'rpi3' # the emulator cannot do this for the other boards: docs/boards.md
         run: tests/boot.sh
       - name: Name the manifest after the board
         run: |
           mkdir dist
-          cp "build/$BOARD/release/"*.zip dist/
-          cp "build/$BOARD/release/firmware.json" "dist/$BOARD.json"
+          cp "build/$BOARD/release${OPTION:+-$OPTION}/"*.zip dist/
+          cp "build/$BOARD/release${OPTION:+-$OPTION}/firmware.json" "dist/$BOARD${OPTION:+-$OPTION}.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ matrix.board }}
+          name: ${{ matrix.board }}${{ matrix.option && format('-{0}', matrix.option) || '' }}
           path: dist/
 
   emulator:

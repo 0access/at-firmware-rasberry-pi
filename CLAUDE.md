@@ -19,8 +19,8 @@ They are the base of every design and every change:
 ## Commands
 
 ```sh
-scripts/firmware.sh build <rpi3|rpi4|rpi5> [debug] [secure-boot] [signed-boot] [tpm]   # needs Docker
-tests/files.sh <board> [release|debug][-secure-boot][-signed-boot][-tpm]               # check that build
+scripts/firmware.sh build <rpi3|rpi4|rpi5> [debug] [secure-boot] [signed-boot] [tpm] [devicetree]   # needs Docker
+tests/files.sh <board> [release|debug][-secure-boot][-signed-boot][-tpm][-devicetree]   # check that build
 tests/unit.sh                                                                         # takes a second, no Docker
 task validate                                                                         # linters; scripts/tools.txt has their versions
 scripts/firmware.sh build-emulator     # first, for the next three

@@ -75,6 +75,14 @@ check "version.sh refuses a wrong month" bash -c '! "$0/scripts/version.sh" 2026
 
 memory_limit_off() { load_board rpi4; [[ " $SETTINGS " == *" RamLimitTo3GB=0 "* ]]; }
 check "rpi4: the memory limit of 3 GB is off" memory_limit_off
+acpi_by_default() { load_board rpi4; [[ " $SETTINGS " == *" SystemTableMode=0 "* ]]; }
+check "rpi4: ACPI by default" acpi_by_default
+device_tree_option() {
+  load_board rpi4; device_tree_only
+  [[ " $SETTINGS " == *" SystemTableMode=2 "* && " $SETTINGS " == *" RamLimitTo3GB=0 "* && $SETTINGS != *SystemTableMode=0* ]]
+}
+check "rpi4 devicetree: a device tree and all memory" device_tree_option
+check "refuses devicetree on a board without SystemTableMode" refuses build rpi3 devicetree
 fixed_tools() { ! grep -vE '^(#|$)' scripts/tools.txt | awk '$2 !~ /^v?[0-9]+\.[0-9.]+$/' | grep .; }
 check "every tool has a fixed version" fixed_tools
 # shellcheck disable=SC2016  # the text of the file
