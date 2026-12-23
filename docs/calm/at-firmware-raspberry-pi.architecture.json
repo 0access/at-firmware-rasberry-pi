@@ -164,7 +164,7 @@
       "unique-id": "boot-server",
       "node-type": "system",
       "name": "Boot server",
-      "description": "DHCP, TFTP and HTTP in your network, for example Smee of at-infra-clusters. Gives the firmware files and the EFI program.",
+      "description": "DHCP, TFTP and HTTP in your network, for example Smee of at-infra-cluster-bootstrap. Gives the firmware files and the EFI program.",
       "interfaces": [
         {
           "unique-id": "boot-server-dhcp",

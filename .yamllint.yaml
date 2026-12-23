@@ -1,4 +1,4 @@
-# yamllint rules for this repository (task validate -- yaml), the same as in at-infra-clusters
+# yamllint rules for this repository (task validate -- yaml), the same as in at-infra-cluster-bootstrap
 extends: default
 rules:
   document-start: disable
