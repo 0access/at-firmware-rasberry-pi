@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://json.schemastore.org/yamllint.json
 # yamllint rules for this repository (task validate -- yaml)
 extends: default
 rules:

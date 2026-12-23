@@ -193,7 +193,7 @@ version is also the tag of the commit, and the firmware shows it.
 
 How: nothing to do: [Release](versions.md#release). Design: ADR-13, ADR-15.
 
-- `tests/unit.sh`: "the first release of a month has index 0"
+- `tests/unit.sh`: "the first release of a month has index 1"
 - `tests/unit.sh`: "the next release is one higher, also after 9"
 - `tests/unit.sh`: "other tags do not count for the version"
 

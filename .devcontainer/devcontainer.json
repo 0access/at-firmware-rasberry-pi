@@ -1,4 +1,5 @@
 {
+  "$schema": "https://raw.githubusercontent.com/devcontainers/spec/main/schemas/devContainer.schema.json",
   "name": "at-firmware-raspberry-pi",
   "dockerComposeFile": "../compose.yaml",
   "service": "devcontainer",
