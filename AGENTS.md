@@ -46,6 +46,8 @@ Run `tests/unit.sh` and the linters after every change, and the test of the part
 ## Rules
 
 - An AI agent works on a branch and opens a pull request. It never merges.
+- **This repository is public.** Never name or link to a private project, repository, document or chat: not in the files, and not in a
+  commit message, branch name, pull request or comment. That includes the link to the session of an AI agent.
 - **Say what is tested.** The emulator does not have the hardware around the drivers: clocks, pins, PHY. Never write that
   something works on a board when it only ran in an emulator.
 - **No GPL code in the firmware.** Linux and U-Boot are only for facts about the hardware. New source files start with
