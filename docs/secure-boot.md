@@ -33,8 +33,8 @@ trusted, not the ones of Microsoft. **Everything that UEFI starts has to be sign
 scripts/keys.sh sign snp-arm64.efi snp-arm64-signed.efi
 ```
 
-For the Talos machines of at-infra-cluster-bootstrap that is more than the iPXE program: iPXE lets UEFI check the kernel as well. Sign
-both, and serve the signed files, before you use this firmware there.
+For Talos machines that start through iPXE that is more than the iPXE program: iPXE lets UEFI check the kernel as well. Sign
+both, and serve the signed files, before you use this firmware for them.
 
 Somebody with a keyboard or a serial cable can still turn Secure Boot off in the setup screen.
 

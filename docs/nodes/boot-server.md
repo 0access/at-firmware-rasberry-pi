@@ -22,7 +22,7 @@ title: "Boot server"
         </tr>
         <tr>
             <th>Description</th>
-            <td>DHCP, TFTP and HTTP in your network, for example Smee of at-infra-cluster-bootstrap. Gives the firmware files and the EFI program.</td>
+            <td>DHCP, TFTP and HTTP in your network, for example Smee of Tinkerbell. Gives the firmware files and the EFI program.</td>
         </tr>
         <tr>
             <th>Node Type</th>
