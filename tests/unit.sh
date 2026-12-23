@@ -66,11 +66,11 @@ git -C "$copy" init -q
 git -C "$copy" -c user.name=test -c user.email=test@localhost -c commit.gpgsign=false commit -q --allow-empty -m test
 tags() { local tag; for tag in "$@"; do git -C "$copy" -c tag.gpgsign=false tag "$tag"; done; }
 version_is() { [ "$("$copy/scripts/version.sh" "$1")" = "$2" ]; }
-check "the first release of a month has index 0" version_is 202612 202612-0
-tags 202612-0 202612-9 202612-10
+check "the first release of a month has index 1" version_is 202612 202612-1
+tags 202612-1 202612-9 202612-10
 check "the next release is one higher, also after 9" version_is 202612 202612-11
 tags v1 202701-x 202701-5-rc 202701-07 backup/202701-3
-check "other tags do not count for the version" version_is 202701 202701-0
+check "other tags do not count for the version" version_is 202701 202701-1
 check "version.sh refuses a wrong month" bash -c '! "$0/scripts/version.sh" 202613 >/dev/null 2>&1' "$copy"
 
 # a check that the ruleset requires but the workflow does not run blocks every merge
@@ -139,7 +139,7 @@ decisions_exist() {
   local adr bad=0
   while IFS= read -r adr; do
     grep -q "^## $adr: " docs/decisions.md || { echo "      $adr"; bad=1; }
-  done < <(grep -ohE 'ADR-[0-9]+' docs/*.md CLAUDE.md | sort -u)
+  done < <(grep -ohE 'ADR-[0-9]+' docs/*.md AGENTS.md | sort -u)
   return "$bad"
 }
 check "every use case names a test" use_cases_have '^- .tests/'

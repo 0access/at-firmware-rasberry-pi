@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/compose-spec/compose-spec/master/schema/compose-spec.json
 # The devcontainer (.devcontainer/devcontainer.json uses this file). It is in the root of the repository
 # because Docker Compose reads the .env next to it: that is how .env sets the registry.
 name: at-firmware-raspberry-pi

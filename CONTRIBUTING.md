@@ -18,7 +18,7 @@ Take passwords and keys out of the log first.
 1. Make a fork and a branch.
 2. Look in the [use cases](docs/use-cases.md) and [decisions](docs/decisions.md) what your change belongs to. Something new gets a use case
    with a test.
-3. Make the change. [CLAUDE.md](CLAUDE.md) has the rules for the code; they are for people too.
+3. Make the change. [AGENTS.md](AGENTS.md) has the rules for the code; they are for people too.
 4. Does a part, a connection or a flow change? Then change the [architecture](docs/architecture.md#change-it) too.
 5. Run the checks that fit the change. The [devcontainer](docs/boards.md#devcontainer) has the tools for them:
 

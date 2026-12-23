@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
 # Checks the name of the branch and the title of a pull request (tests/names.sh). Its own workflow, so that a new title does not
 # build the firmware again. The ruleset of main requires it: .github/rulesets/protect-main.json
 name: names

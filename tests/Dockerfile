@@ -6,7 +6,8 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends qemu-system-arm ipxe-qemu socat grub-common grub-efi-arm64-bin python3-virt-firmware openssl sbsigntool mtools swtpm swtpm-tools gcc libc6-dev \
       device-tree-compiler libfdt-dev \
  && rm -rf /var/lib/apt/lists/*
-# hadolint ignore=SC2016
+# DL4006: the pipe only makes 425 fixed characters
+# hadolint ignore=SC2016,DL4006
 RUN mkdir /tftp \
  && printf 'if [ -n "$net_default_server" ]; then for i in %s; do source (tftp,$net_default_server)/%s$i; done; fi\n' \
       "a ab abc abcd abcde abcdef abcdefg abcdefgh" "$(head -c 425 /dev/zero | tr '\0' x)" > /grub.cfg \

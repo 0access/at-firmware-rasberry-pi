@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
 # Tasks for this repository: https://taskfile.dev
 #
 #   task --list                  all tasks with a description

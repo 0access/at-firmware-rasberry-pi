@@ -143,7 +143,7 @@ Status: accepted
 
 - **Why:** a release by hand is forgotten, and the firmware on a board has to show from which code it was made.
 - **Choice:** GitHub Actions chooses the version before the build, because it is in the firmware. It makes the tag only after all tests.
-  The index starts at 0 in every month.
+  The index starts at 1 in every month.
 - **Other options:** a tag `v*` made by hand (how it was before); semantic versions (somebody has to choose the number, and there is no
   API that it says something about).
 - **Result:** a tag always has tested files. A change of only the documentation is a release too. Runs on `main` wait for each other.
