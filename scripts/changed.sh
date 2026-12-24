@@ -8,6 +8,7 @@
 
 # everything that goes into the firmware, or chooses which zip files there are
 INPUTS=(boards builder versions.env LICENSE scripts/firmware.sh scripts/lib.sh .github/workflows/build.yml)
-# as "month index tag", to sort them; the older tags have a - in place of the point
-last=$(git tag --merged HEAD | sed -nE 's/^([0-9]{6})[.-](0|[1-9][0-9]*)$/\1 \2 &/p' | sort -k 1,1n -k 2,2n | tail -n 1 | cut -d ' ' -f 3)
+# as "year month index tag", to sort them; the older tags are yyyymm-index
+last=$(git tag --merged HEAD | sed -nE -e 's/^([0-9]{4})\.([1-9]|1[0-2])\.(0|[1-9][0-9]*)$/\1 \2 \3 &/p' \
+  -e 's/^([0-9]{4})([0-9]{2})[.-](0|[1-9][0-9]*)$/\1 \2 \3 &/p' | sort -k 1,1n -k 2,2n -k 3,3n | tail -n 1 | cut -d ' ' -f 4)
 if [ -n "$last" ] && git diff --quiet "$last" HEAD -- "${INPUTS[@]}"; then echo false; else echo true; fi

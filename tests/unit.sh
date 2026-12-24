@@ -66,13 +66,14 @@ git -C "$copy" init -q
 git -C "$copy" -c user.name=test -c user.email=test@localhost -c commit.gpgsign=false commit -q --allow-empty -m test
 tags() { local tag; for tag in "$@"; do git -C "$copy" -c tag.gpgsign=false tag "$tag"; done; }
 version_is() { [ "$("$copy/scripts/version.sh" "$1")" = "$2" ]; }
-check "the first release of a month has index 0" version_is 202612 202612.0
-tags 202612.0 202612.9 202612.10
-check "the next release is one higher, also after 9" version_is 202612 202612.11
+check "the first release of a month has index 0" version_is 2026.12 2026.12.0
+tags 2026.12.0 2026.12.9 2026.12.10
+check "the next release is one higher, also after 9" version_is 2026.12 2026.12.11
 tags 202611-6
-check "a tag in the old form counts too" version_is 202611 202611.7
-tags v1 202701.x 202701.5-rc 202701.07 backup/202701.3
-check "other tags do not count for the version" version_is 202701 202701.0
+check "a tag in the old form counts too" version_is 2026.11 2026.11.7
+tags v1 2027.1.x 2027.1.5-rc 2027.1.07 2027.10.4 backup/2027.1.3
+check "other tags do not count for the version" version_is 2027.1 2027.1.0
+check "the month has no leading zero" version_is 2027.01 2027.1.0
 check "version.sh refuses a wrong month" bash -c '! "$0/scripts/version.sh" 202613 >/dev/null 2>&1' "$copy"
 
 # changed.sh compares with the last release
@@ -83,7 +84,7 @@ commit() { in_release add -A && in_release commit -q --allow-empty -m test; }
 changed_is() { [ "$("$release/scripts/changed.sh")" = "$1" ]; }
 in_release init -q; commit
 check "without a release the firmware is new" changed_is true
-in_release tag 202612-9; echo >> "$release/versions.env"; commit; in_release tag 202612.10
+in_release tag 202612-9; echo >> "$release/versions.env"; commit; in_release tag 2026.12.10
 mkdir "$release/docs"; echo text > "$release/docs/a.md"; commit
 check "a change of the documentation is not a new firmware" changed_is false
 echo '# text' >> "$release/boards/rpi4/config.txt"; commit
