@@ -29,7 +29,9 @@ puts the zip files in a GitHub release. When a build or a test fails, there is n
 The version is `yyyymm-index`, such as `202612-1`: the year and month (UTC), and an index that starts at 1 in every month. The
 firmware shows it as its version. `scripts/version.sh` prints the next one, from the tags that your clone has.
 
-- Every change to `main` is a release, also one with only documentation.
+- Only a change of the firmware is a release (ADR-20). After a merge of only documentation or tests, the last release stays the newest:
+  `scripts/changed.sh` tells which one it is.
+- The files of a release are the ones that were tested. They are never built again: use the same zip everywhere.
 - `main` only takes reviewed pull requests whose builds and tests passed, as one squashed commit: see
   [CONTRIBUTING.md](../CONTRIBUTING.md#rules-of-main). Only GitHub Actions makes the tags of a release, and nobody can move them.
 - The rules are in `.github/rulesets`. Put them on GitHub once: Settings > Rules > Rulesets > New ruleset > Import a ruleset, one

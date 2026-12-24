@@ -1,6 +1,7 @@
 # yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
 # Checks the repository, then builds and tests the firmware of every board. The zip files are artifacts of the
-# workflow run. A merge to main is also a release: a tag yyyymm-index and a GitHub release (docs/versions.md).
+# workflow run. A merge to main that changes the firmware is also a release: a tag yyyymm-index and a GitHub release with the
+# files that were tested here, which are not built again (docs/versions.md).
 name: build
 
 on:
@@ -23,6 +24,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       version: ${{ steps.version.outputs.version }}
+      build: ${{ steps.changed.outputs.build }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -41,9 +43,19 @@ jobs:
         run: |
           version=$(scripts/version.sh)
           echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Does the firmware change?
+        id: changed
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          # a pull request always builds: the ruleset of main requires every build
+          build=true
+          if [ "$EVENT" = push ]; then build=$(scripts/changed.sh); fi
+          echo "build=$build" | tee -a "$GITHUB_OUTPUT"
 
   build:
     needs: validate
+    if: needs.validate.outputs.build == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -90,6 +102,7 @@ jobs:
 
   emulator:
     needs: validate
+    if: needs.validate.outputs.build == 'true'
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 60
     steps:

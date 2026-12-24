@@ -139,7 +139,7 @@ Status: accepted
 
 ## ADR-15: Every merge to main is a release, with the version yyyymm-index
 
-Status: accepted
+Status: accepted. Changed by ADR-20: only a merge that changes the firmware.
 
 - **Why:** a release by hand is forgotten, and the firmware on a board has to show from which code it was made.
 - **Choice:** GitHub Actions chooses the version before the build, because it is in the firmware. It makes the tag only after all tests.
@@ -196,3 +196,17 @@ Status: accepted
 - **Other options:** classic branch protection (one per branch, not in a file); naming rules in the ruleset itself (not certain to
   work on every GitHub plan); merge commits (a release would not be one commit).
 - **Result:** the files have to be imported by hand after a change. A new build in the workflow is also a new required check.
+
+## ADR-20: Build once, and release the files that were tested
+
+Status: accepted
+
+- **Why:** a release has to be the firmware that was tested. A merge of only the documentation built all firmware again, as a new
+  release. Somebody who tested a release on a board then had to test the next one, although nothing had changed.
+- **Choice:** a merge builds the firmware once, tests those files, and the release has the same files: the release job builds nothing.
+  When nothing that goes into the firmware changed since the last release (`scripts/changed.sh`), there is no build and no release. To
+  use a release in another place, take the same zip: `firmware.json` has its checksum.
+- **Other options:** the files of the pull request as the release (their version is not known yet, and it is in the firmware);
+  a release for every merge, with the old files (the version in the firmware is then not that of the release).
+- **Result:** the version of a release can be older than the last merge. A new list of files that go into the firmware also has to be
+  in `scripts/changed.sh`. The emulator tests use firmware of their own, built from the same sources (ADR-13).
