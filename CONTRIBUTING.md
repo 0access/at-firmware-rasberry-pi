@@ -53,7 +53,7 @@ checks both, and GitHub Actions does the same on every pull request.
 
 Repository admins may merge their own pull request without a review. On GitHub that also skips the checks, so wait until they pass.
 
-`.github/rulesets/protect-release-tags.json` lets only GitHub Actions make a tag `yyyymm-index`. Nobody can change or move one.
+`.github/rulesets/protect-release-tags.json` lets only GitHub Actions make a tag `yyyymm.index`. Nobody can change or move one.
 Admins can delete a wrong one.
 
 Never commit keys: `keys/` is not in Git for that reason.

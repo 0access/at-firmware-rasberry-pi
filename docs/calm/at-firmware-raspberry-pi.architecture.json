@@ -98,7 +98,7 @@
       "unique-id": "releases",
       "node-type": "system",
       "name": "GitHub releases",
-      "description": "The tag yyyymm-index of every release, and the zip files of all boards."
+      "description": "The tag yyyymm.index of every release, and the zip files of all boards."
     },
     {
       "unique-id": "source-repositories",
@@ -983,7 +983,7 @@
         {
           "relationship-unique-id": "workflow-releases",
           "sequence-number": 5,
-          "description": "Tag yyyymm-index and the zip files, only when all tests pass"
+          "description": "Tag yyyymm.index and the zip files, only when all tests pass"
         }
       ]
     }

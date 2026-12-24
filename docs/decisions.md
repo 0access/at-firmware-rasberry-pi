@@ -137,13 +137,14 @@ Status: accepted
   GitHub Actions (not there when you read the repository).
 - **Result:** a change of a part, connection or flow also changes the model. Making the pages needs Docker.
 
-## ADR-15: Every merge to main is a release, with the version yyyymm-index
+## ADR-15: Every merge to main is a release, with the version yyyymm.index
 
 Status: accepted. Changed by ADR-20: only a merge that changes the firmware.
 
 - **Why:** a release by hand is forgotten, and the firmware on a board has to show from which code it was made.
 - **Choice:** GitHub Actions chooses the version before the build, because it is in the firmware. It makes the tag only after all tests.
-  The index starts at 1 in every month.
+  The index starts at 0 in every month. The tags up to `202612-6` have the older form `yyyymm-index`. They stay, and count: the next
+  one is `202612.7`.
 - **Other options:** a tag `v*` made by hand (how it was before); semantic versions (somebody has to choose the number, and there is no
   API that it says something about).
 - **Result:** a tag always has tested files. A change of only the documentation is a release too. Runs on `main` wait for each other.

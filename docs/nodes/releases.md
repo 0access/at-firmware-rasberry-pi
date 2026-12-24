@@ -22,7 +22,7 @@ title: "GitHub releases"
         </tr>
         <tr>
             <th>Description</th>
-            <td>The tag yyyymm-index of every release, and the zip files of all boards.</td>
+            <td>The tag yyyymm.index of every release, and the zip files of all boards.</td>
         </tr>
         <tr>
             <th>Node Type</th>

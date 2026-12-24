@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
 # Checks the repository, then builds and tests the firmware of every board. The zip files are artifacts of the
-# workflow run. A merge to main that changes the firmware is also a release: a tag yyyymm-index and a GitHub release with the
+# workflow run. A merge to main that changes the firmware is also a release: a tag yyyymm.index and a GitHub release with the
 # files that were tested here, which are not built again (docs/versions.md).
 name: build
 
