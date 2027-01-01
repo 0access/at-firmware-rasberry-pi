@@ -53,6 +53,8 @@ Run `tests/unit.sh` and the linters after every change, and the test of the part
 - **No GPL code in the firmware.** Linux and U-Boot are only for facts about the hardware. New source files start with
   `SPDX-License-Identifier: BSD-2-Clause-Patent`. When other code gets into the firmware, update `builder/licences.sh` and
   docs/licences.md.
+- **Build once, and release what was tested** (ADR-20). A release never builds again. A new file that goes into the firmware also goes in
+  `scripts/changed.sh`.
 - **No keys in Git or in an image.** They are in `keys/`. Signing happens outside the container.
 - The same files have to work on every board of a type: no MAC address or serial number in saved settings (docs/netboot.md).
 - Scripts run on Linux and on macOS: no GNU-only options in `scripts/` and `tests/*.sh`, and nothing newer than Bash 3.2. What runs
