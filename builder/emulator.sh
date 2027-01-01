@@ -1,7 +1,8 @@
 #!/bin/bash
 # Build firmware for a machine of QEMU with the boot manager of the Raspberry Pi in it, for the tests. Usage: build-emulator <machine>
 #
-#   virt     the standard arm64 machine, for tests/netboot.sh, secureboot.sh and tpm.sh: /out/QEMU_EFI.fd and QEMU_VARS.fd
+#   virt     the standard arm64 machine, for tests/netboot.sh, secureboot.sh and tpm.sh: /out/QEMU_EFI.fd and QEMU_VARS.fd, and
+#            QEMU_EFI_NVME.fd with the NVMe disk before the network in the boot order
 #   versal   xlnx-versal-virt, for tests/netboot.sh: it has the Ethernet controller of the Raspberry Pi 5: /out/VERSAL_EFI.fd
 set -eo pipefail   # no -u: edksetup.sh uses variables that are not set
 export WORKSPACE=/src
@@ -60,7 +61,14 @@ fi
 
 # shellcheck disable=SC1091  # it is in the container
 . edk2/edksetup.sh
-build -a AARCH64 -t GCC -b DEBUG -n "$(nproc)" -p ArmVirtPkg/$platform.dsc "${flags[@]}"
+# compile <boot order>
+compile() {
+  build -a AARCH64 -t GCC -b DEBUG -n "$(nproc)" -p ArmVirtPkg/$platform.dsc --pcd "gRaspberryPiTokenSpaceGuid.PcdBootOrder=$1" "${flags[@]}"
+}
+compile "network sd usb nvme"
 mkdir -p /out
-if [ "$machine" = virt ]; then cp Build/$platform-AArch64/DEBUG_GCC/FV/QEMU_{EFI,VARS}.fd /out/
+if [ "$machine" = virt ]; then
+  cp Build/$platform-AArch64/DEBUG_GCC/FV/QEMU_{EFI,VARS}.fd /out/
+  compile "nvme network"
+  cp Build/$platform-AArch64/DEBUG_GCC/FV/QEMU_EFI.fd /out/QEMU_EFI_NVME.fd
 else cp Build/$platform-AArch64/DEBUG_GCC/FV/QEMU_EFI.fd /out/VERSAL_EFI.fd; fi

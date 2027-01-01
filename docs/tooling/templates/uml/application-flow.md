@@ -46,10 +46,10 @@ config:
 flowchart TB
   a(["Power on"]) --> b["The boot loader of the Raspberry Pi loads the files"]
   b --> c["TF-A, then UEFI"]
-  c --> d["Find all devices, and remove the boot options of another board"]
+  c --> d["Find all devices, remove the boot options of another board, and sort the rest like BOOT_ORDER"]
   d --> e{"A key pressed?"}
   e -->|Esc| m["Setup screen"]
-  e -->|no| f["Next boot option: disks first, then the network"]
+  e -->|no| f["Next boot option: in the order of BOOT_ORDER"]
   f --> g{"Found a program?"}
   g -->|no| h{"More options?"}
   h -->|yes| f

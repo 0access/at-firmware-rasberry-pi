@@ -39,7 +39,7 @@ load_env .env.example   # the defaults
 
 board_names() { find boards -mindepth 2 -maxdepth 2 -name board.env | cut -d/ -f2 | sort; }
 
-# load_board <name>: the settings of boards/<name>/board.env, and only those
+# load_board <name>: the settings of boards/<name>/board.env, and only those. BOOT_ORDER comes from BOOT_ORDER_<NAME> in .env
 load_board() {
   local key
   [[ $1 =~ ^[a-z0-9-]+$ && -f boards/$1/board.env ]] || die "unknown board '$1' ($(board_names | xargs))"
@@ -47,6 +47,18 @@ load_board() {
   load_env "boards/$1/board.env"
   BOARD=$1
   : "${DTB_SOURCE:=RPI_FIRMWARE}" "${TFA_FLAGS:=}" "${EDK2_FLAGS_DEBUG:=}" "${SETTINGS:=}" "${NETWORK_DRIVER:=}" "${DEVICE_TREE_OVERLAY:=}" "${TPM_OVERLAY:=}" "${TPM_BUS:=Spi}"
+  key=BOOT_ORDER_$(tr 'a-z-' 'A-Z_' <<< "$BOARD")
+  BOOT_ORDER=${!key:-}
+}
+
+# valid_boot_order: BOOT_ORDER has one or more of the devices that the firmware knows, each of them once
+valid_boot_order() {
+  local device seen=' '
+  for device in $BOOT_ORDER; do
+    [[ ' network sd usb nvme ' == *" $device "* && $seen != *" $device "* ]] || return 1
+    seen+="$device "
+  done
+  [ "$seen" != ' ' ]
 }
 
 # device_tree_only: the system gets a device tree and not ACPI (SystemTableMode=2), for the options devicetree and tpm

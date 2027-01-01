@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(mktemp -d)"
 tar -xf -
-truncate -s 64M QEMU_EFI.fd QEMU_VARS.fd
+truncate -s 64M QEMU_EFI.fd QEMU_EFI_NVME.fd QEMU_VARS.fd
 A=52:54:00:00:00:0a B=52:54:00:00:00:0b
 
 hex() { tr -d : <<< "$1" | tr a-f A-F; }
@@ -67,6 +67,31 @@ machine() {
   else echo "OK    $name: started from the network after ${s}s"; fi
 }
 
+# disk_machine <name> <firmware> <settings> <network option> <network|disk> <boot option>: start a machine that has a system on its
+# NVMe disk. Check where its system comes from, and which boot option was the first that it tried
+disk_machine() {
+  local name=$1 want=$5 result=nothing first s pid
+  cp "$3" "$name.fd"; cp nvme.img "$name.img"; : > "$name.log"
+  qemu-system-aarch64 -M virt -cpu max -m 1G -display none -no-reboot -monitor none -serial "file:$name.log" \
+    -drive "if=pflash,format=raw,readonly=on,file=$2" -drive "if=pflash,format=raw,file=$name.fd" \
+    -drive "if=none,id=disk,format=raw,file=$name.img" -device nvme,drive=disk,serial=1 \
+    -netdev "user,id=net$4" -device virtio-net-pci,netdev=net,romfile= > "$name.qemu" 2>&1 &
+  pid=$!
+  for ((s = 0; s < LIMIT; s++)); do
+    if grep -aq NETBOOT-OK "$name.log"; then result=network; break; fi
+    if grep -aq DISK-OK "$name.log"; then result=disk; break; fi
+    kill -0 $pid 2>/dev/null || { result=restart; break; }
+    sleep 1
+  done
+  kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true
+  first=$(tr -d '\r' < "$name.log" | sed -n 's/^.*\[Bds\]Booting //p' | head -1)
+  if [ "$result" = "$want" ] && [[ $first == "$6"* ]]; then echo "      $name: $result after ${s}s"; return 0; fi
+  echo "FAIL  $name: system from: $result, after ${s}s; the first try was: $first"
+  cat "$name.qemu"
+  tr -d '\000\r' < "$name.log" | sed 's/\x1b\[[0-9;?]*[A-Za-z]//g' | grep -a . | grep -avE '^VirtioInput|^Loading|^add-symbol|^Install|^Protect|^  - 0x' | tail -25
+  return 1
+}
+
 # boot_macs <settings>: the MAC addresses in the boot options that are saved there
 boot_macs() { virt-fw-vars -i "$1" --print --verbose 2>/dev/null | sed -nE 's/.*title="[^"]*MAC:([0-9A-F]{12}).*/\1/p' | sort -u; }
 
@@ -93,4 +118,33 @@ second=$!
 machine pi-5 52:54:00:00:00:0e QEMU_VARS.fd gem || failed=1
 wait $first || failed=1
 wait $second || failed=1
+
+# A disk with a system on it
+printf 'echo "DISK-OK"\nsleep 600\n' > disk.cfg
+grub-mkstandalone --disable-shim-lock -O arm64-efi -o disk.efi --modules="echo sleep" --install-modules="echo sleep normal" \
+  --locales= --fonts= --themes= boot/grub/grub.cfg=disk.cfg
+truncate -s 64M nvme.img
+mformat -i nvme.img -F ::
+mmd -i nvme.img ::/EFI ::/EFI/BOOT
+mcopy -i nvme.img disk.efi ::/EFI/BOOT/BOOTAA64.EFI
+# settings of an installation: its boot option is the first one
+virt-fw-vars -i QEMU_VARS.fd -o installed.fd --append-boot-filepath '\EFI\BOOT\BOOTAA64.EFI' 2>/dev/null
+boot=,tftp=/tftp,bootfile=boot.efi
+disk_machine disk-new QEMU_EFI.fd QEMU_VARS.fd "$boot" network "UEFI PXEv4" &
+first=$!
+disk_machine disk-installed QEMU_EFI.fd installed.fd "$boot" network "UEFI PXEv4" &
+second=$!
+# every network option has to give up first, which takes about a minute
+LIMIT=$((LIMIT * 2)) disk_machine disk-no-server QEMU_EFI.fd installed.fd "" disk "UEFI PXEv4" &
+third=$!
+disk_machine nvme-first QEMU_EFI_NVME.fd installed.fd "$boot" disk "file BOOTAA64.EFI" &
+fourth=$!
+if wait $first; then
+  echo "OK    a system on the disk: the network is first"
+  if disk_machine nvme-first-rebuilt QEMU_EFI_NVME.fd disk-new.fd "$boot" disk "UEFI QEMU NVMe"; then echo "OK    another order after a rebuild, with the old settings: the disk is first"
+  else failed=1; fi
+else failed=1; fi
+if wait $second; then echo "OK    an installed system that put itself first: the network is first"; else failed=1; fi
+if wait $third; then echo "OK    nothing on the network: the disk starts"; else failed=1; fi
+if wait $fourth; then echo "OK    the order with NVMe first: the installed system starts"; else failed=1; fi
 exit $failed
