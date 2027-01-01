@@ -211,3 +211,17 @@ Status: accepted
   a release for every merge, with the old files (the version in the firmware is then not that of the release).
 - **Result:** the version of a release can be older than the last merge. A new list of files that go into the firmware also has to be
   in `scripts/changed.sh`. The emulator tests use firmware of their own, built from the same sources (ADR-13).
+  
+## ADR-21: The boot order is a list per board, with the network first
+
+Status: accepted
+
+- **Why:** network boot is the main use case, and the server has to decide what a machine starts. EDK2 puts disks first, and an installed
+  system puts itself before everything else, so a machine with a system on its NVMe disk never asked the network again.
+- **Choice:** `BOOT_ORDER_<BOARD>` in `.env` lists the kinds of devices per board, by default the network first on every board. Our patch
+  `builder/patches/all/0002-boot-order-of-the-board.patch` sorts `BootOrder` like that on every start, with the list as a fixed value.
+- **Other options:** always the network first (no choice for machines that have to start without a server); a setting that is saved (the
+  saved one would win from a new build); only sorting when there are no saved settings (an installed system still goes first).
+- **Result:** another order needs a new build, as in ADR-5. It is in `.env` and not in `board.env`, because it depends on where
+  the board is used and not on the hardware; the releases use `.env.example`. With the network first, the server must not offer an installer to a machine
+  that is already installed, and without a server the start takes longer.

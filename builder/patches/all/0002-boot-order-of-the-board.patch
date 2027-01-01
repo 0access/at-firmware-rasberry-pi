@@ -1,0 +1,204 @@
+diff --git a/Platform/RaspberryPi/Library/PlatformBootManagerLib/PlatformBm.c b/Platform/RaspberryPi/Library/PlatformBootManagerLib/PlatformBm.c
+index aaba5d0..83c526e 100644
+--- a/Platform/RaspberryPi/Library/PlatformBootManagerLib/PlatformBm.c
++++ b/Platform/RaspberryPi/Library/PlatformBootManagerLib/PlatformBm.c
+@@ -29,6 +29,7 @@
+ #include <Protocol/PlatformSpecificResetHandler.h>
+ #include <Guid/BootDiscoveryPolicy.h>
+ #include <Guid/EventGroup.h>
++#include <Guid/GlobalVariable.h>
+ #include <Guid/TtyTerm.h>
+ 
+ #include "PlatformBm.h"
+@@ -519,6 +520,142 @@ PlatformRegisterOptionsAndKeys (
+   ASSERT (Status == EFI_SUCCESS || Status == EFI_ALREADY_STARTED);
+ }
+ 
++/**
++  The place of a boot option in PcdBootOrder, which has the names of the devices: lower is earlier.
++  Everything that is not in there comes last, and so does a disk over the network (iSCSI).
++**/
++STATIC
++UINTN
++BootOptionRank (
++  IN EFI_BOOT_MANAGER_LOAD_OPTION *BootOption
++  )
++{
++  EFI_DEVICE_PATH_PROTOCOL *FullPath;
++  EFI_DEVICE_PATH_PROTOCOL *Node;
++  CONST CHAR8              *Order;
++  CONST CHAR8              *Device;
++  CONST CHAR8              *Found;
++
++  //
++  // An installed system only has the partition or the file in its boot option: find the disk.
++  //
++  FullPath = NULL;
++  Node = BootOption->FilePath;
++  if (DevicePathType (Node) == MEDIA_DEVICE_PATH &&
++      (DevicePathSubType (Node) == MEDIA_HARDDRIVE_DP || DevicePathSubType (Node) == MEDIA_FILEPATH_DP)) {
++    FullPath = EfiBootManagerGetNextLoadOptionDevicePath (Node, NULL);
++    if (FullPath != NULL) {
++      Node = FullPath;
++    }
++  }
++
++  //
++  // The last one counts: a USB network adapter is a network.
++  //
++  Device = NULL;
++  for (; !IsDevicePathEnd (Node); Node = NextDevicePathNode (Node)) {
++    if (DevicePathType (Node) == MESSAGING_DEVICE_PATH) {
++      switch (DevicePathSubType (Node)) {
++        case MSG_MAC_ADDR_DP:
++          Device = "network";
++          break;
++        case MSG_ISCSI_DP:
++          Device = NULL;
++          break;
++        case MSG_SD_DP:
++        case MSG_EMMC_DP:
++          Device = "sd";
++          break;
++        case MSG_USB_DP:
++        case MSG_USB_CLASS_DP:
++        case MSG_USB_WWID_DP:
++          Device = "usb";
++          break;
++        case MSG_NVME_NAMESPACE_DP:
++          Device = "nvme";
++          break;
++        default:
++          break;
++      }
++    } else if (DevicePathType (Node) == HARDWARE_DEVICE_PATH && DevicePathSubType (Node) == HW_VENDOR_DP &&
++               (CompareGuid (&((VENDOR_DEVICE_PATH *)Node)->Guid, &mArasan.Custom.Guid) ||
++                CompareGuid (&((VENDOR_DEVICE_PATH *)Node)->Guid, &mSDHost.Custom.Guid))) {
++      Device = "sd";
++    }
++  }
++
++  if (FullPath != NULL) {
++    FreePool (FullPath);
++  }
++
++  Order = (CONST CHAR8 *)FixedPcdGetPtr (PcdBootOrder);
++  Found = (Device == NULL) ? NULL : AsciiStrStr (Order, Device);
++  return (Found == NULL) ? MAX_UINTN : (UINTN)(Found - Order);
++}
++
++/**
++  Put BootOrder in the order of PcdBootOrder, also when a system put itself first when it was
++  installed. Options for the same kind of device stay in the order that they have.
++**/
++STATIC
++VOID
++SortBootOptions (
++  VOID
++  )
++{
++  EFI_STATUS                   Status;
++  EFI_BOOT_MANAGER_LOAD_OPTION *BootOptions;
++  UINTN                        BootOptionCount;
++  UINT16                       *BootOrder;
++  UINTN                        *Ranks;
++  UINTN                        Rank;
++  UINTN                        Index;
++  UINTN                        Place;
++  BOOLEAN                      Changed;
++
++  BootOptions = EfiBootManagerGetLoadOptions (&BootOptionCount, LoadOptionTypeBoot);
++  if (BootOptionCount == 0) {
++    return;
++  }
++
++  BootOrder = AllocatePool (BootOptionCount * sizeof (*BootOrder));
++  Ranks = AllocatePool (BootOptionCount * sizeof (*Ranks));
++  if (BootOrder != NULL && Ranks != NULL) {
++    Changed = FALSE;
++    for (Index = 0; Index < BootOptionCount; Index++) {
++      Rank = BootOptionRank (&BootOptions[Index]);
++      for (Place = Index; Place > 0 && Ranks[Place - 1] > Rank; Place--) {
++        Ranks[Place] = Ranks[Place - 1];
++        BootOrder[Place] = BootOrder[Place - 1];
++        Changed = TRUE;
++      }
++      Ranks[Place] = Rank;
++      BootOrder[Place] = (UINT16)BootOptions[Index].OptionNumber;
++    }
++
++    if (Changed) {
++      Status = gRT->SetVariable (
++                      EFI_BOOT_ORDER_VARIABLE_NAME,
++                      &gEfiGlobalVariableGuid,
++                      EFI_VARIABLE_NON_VOLATILE | EFI_VARIABLE_BOOTSERVICE_ACCESS | EFI_VARIABLE_RUNTIME_ACCESS,
++                      BootOptionCount * sizeof (*BootOrder),
++                      BootOrder
++                      );
++      if (EFI_ERROR (Status)) {
++        DEBUG ((DEBUG_ERROR, "%a: %r\n", __func__, Status));
++      }
++    }
++  }
++
++  if (BootOrder != NULL) {
++    FreePool (BootOrder);
++  }
++  if (Ranks != NULL) {
++    FreePool (Ranks);
++  }
++  EfiBootManagerFreeLoadOptions (BootOptions, BootOptionCount);
++}
++
+ STATIC VOID
+ SerialConPrint (
+   IN CHAR16 *Text
+@@ -844,6 +981,7 @@ PlatformBootManagerAfterConsole (
+   }
+ 
+   PlatformRegisterOptionsAndKeys ();
++  SortBootOptions ();
+ }
+ 
+ /**
+@@ -911,6 +1049,7 @@ PlatformBootManagerUnableToBoot (
+   while (gST->ConIn == NULL || EFI_ERROR (gST->ConIn->ReadKeyStroke (gST->ConIn, &Key))) {
+     EfiBootManagerConnectAll ();
+     EfiBootManagerRefreshAllBootOption ();
++    SortBootOptions ();
+     BootOptions = EfiBootManagerGetLoadOptions (&BootOptionCount, LoadOptionTypeBoot);
+     for (Index = 0; Index < BootOptionCount; Index++) {
+       if ((BootOptions[Index].Attributes & LOAD_OPTION_ACTIVE) != 0 &&
+diff --git a/Platform/RaspberryPi/Library/PlatformBootManagerLib/PlatformBootManagerLib.inf b/Platform/RaspberryPi/Library/PlatformBootManagerLib/PlatformBootManagerLib.inf
+index f40ca64..774440c 100644
+--- a/Platform/RaspberryPi/Library/PlatformBootManagerLib/PlatformBootManagerLib.inf
++++ b/Platform/RaspberryPi/Library/PlatformBootManagerLib/PlatformBootManagerLib.inf
+@@ -57,6 +57,7 @@
+   gEfiMdePkgTokenSpaceGuid.PcdUartDefaultParity
+   gEfiMdePkgTokenSpaceGuid.PcdUartDefaultStopBits
+   gEfiMdePkgTokenSpaceGuid.PcdDefaultTerminalType
++  gRaspberryPiTokenSpaceGuid.PcdBootOrder
+ 
+ [Pcd]
+   gEfiMdeModulePkgTokenSpaceGuid.PcdBootDiscoveryPolicy
+@@ -70,6 +71,7 @@
+   gEfiFileSystemInfoGuid
+   gEfiFileSystemVolumeLabelInfoIdGuid
+   gEfiEndOfDxeEventGroupGuid
++  gEfiGlobalVariableGuid
+   gEfiTtyTermGuid
+   gUefiShellFileGuid
+   gEfiEventExitBootServicesGuid
+diff --git a/Platform/RaspberryPi/RaspberryPi.dec b/Platform/RaspberryPi/RaspberryPi.dec
+index a5fa1fb..a6ddbc5 100644
+--- a/Platform/RaspberryPi/RaspberryPi.dec
++++ b/Platform/RaspberryPi/RaspberryPi.dec
+@@ -39,6 +39,8 @@
+   gRaspberryPiTokenSpaceGuid.PcdNvStorageFtwSpareBase|0x0|UINT32|0x00000006
+   gRaspberryPiTokenSpaceGuid.PcdNvStorageFtwWorkingBase|0x0|UINT32|0x00000007
+   gRaspberryPiTokenSpaceGuid.PcdFdtSize|0x10000|UINT32|0x00000009
++  # Names of devices, first to last: network, sd, usb, nvme
++  gRaspberryPiTokenSpaceGuid.PcdBootOrder|"network sd usb nvme"|VOID*|0x00000040
+   gRaspberryPiTokenSpaceGuid.PcdCpuLowSpeedMHz|600|UINT32|0x0000000a
+   gRaspberryPiTokenSpaceGuid.PcdCpuDefSpeedMHz|800|UINT32|0x0000000b
+   gRaspberryPiTokenSpaceGuid.PcdCpuMaxSpeedMHz|1000|UINT32|0x0000000c

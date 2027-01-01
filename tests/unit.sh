@@ -29,6 +29,7 @@ for board in $(board_names); do
   check "$board: loads RPI_EFI.fd" test "$(config armstub)" = RPI_EFI.fd
   for key in device_tree_address device_tree_end; do check "$board: $key" is_number "$(config "$key")"; done
   check "$board: settings" valid_settings
+  check "$board: boot order" valid_boot_order
   [ -z "$NETWORK_DRIVER" ] || check "$board: network driver" test -f "builder/network/$NETWORK_DRIVER/$NETWORK_DRIVER.inf"
   [ -z "$DEVICE_TREE_OVERLAY" ] || check "$board: device tree overlay" test -f "builder/devicetree/$DEVICE_TREE_OVERLAY.dts"
   [ -z "$TPM_OVERLAY" ] || check "$board: TPM driver" test -f "builder/tpm/Tpm2DeviceLib/Tpm2DeviceLib$TPM_BUS.inf"
@@ -37,6 +38,16 @@ done
 no_licence() { ! find builder -type f \( -name '*.[ch]' -o -name '*.inf' -o -name '*.dts' \) -exec grep -L 'SPDX-License-Identifier: BSD-2-Clause-Patent' {} + | grep .; }
 check "every driver file names the licence" no_licence
 check "refuses an unknown board" refuses build rpi99
+boot_order_is_valid() { (BOOT_ORDER=$1; valid_boot_order); }
+check "another boot order, and a part of the devices" boot_order_is_valid "nvme network"
+boot_order_of_the_board() {
+  ( export BOOT_ORDER_RPI4="usb network" BOOT_ORDER_RPI5="nvme sd"
+    load_board rpi4 && [ "$BOOT_ORDER" = "usb network" ] && load_board rpi5 && [ "$BOOT_ORDER" = "nvme sd" ] )
+}
+check "the boot order of .env is for one board" boot_order_of_the_board
+check "a wrong boot order stops the build" env BOOT_ORDER_RPI4="network disk" bash -c '! scripts/firmware.sh build rpi4 2>/dev/null'
+boot_order_is_refused() { ! boot_order_is_valid "$1"; }
+for order in "" "network disk" "network usb network" "network,usb"; do check "refuses the boot order '$order'" boot_order_is_refused "$order"; done
 check "refuses a path as board" refuses build ../boards/rpi3
 check "refuses an unknown option" refuses build rpi3 fast
 check "refuses signed boot on a board that cannot check it" refuses build rpi3 signed-boot

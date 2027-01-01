@@ -22,7 +22,7 @@ title: "Start from the network"
         </tr>
         <tr>
             <th>Description</th>
-            <td>A Raspberry Pi without storage starts a program from the network.</td>
+            <td>A Raspberry Pi starts a program from the network, by default before it looks at its disks.</td>
         </tr>
         </tbody>
     </table>
@@ -48,11 +48,11 @@ _No controls defined._
         <tbody>
         <tr>
             <th>Use Cases</th>
-            <td>UC-2, UC-3, UC-5</td>
+            <td>UC-2, UC-3, UC-5, UC-21</td>
         </tr>
         <tr>
             <th>Decisions</th>
-            <td>ADR-4, ADR-6</td>
+            <td>ADR-4, ADR-6, ADR-20</td>
         </tr>
         </tbody>
     </table>

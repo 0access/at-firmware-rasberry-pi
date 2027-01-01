@@ -18,6 +18,7 @@
 #   scripts/firmware.sh build-emulator          make build/emulator/, the firmware for tests/netboot.sh
 #
 # CUSTOM_BOOT_LOGO: your own boot logo, a PNG, JPEG or BMP file. It is checked and converted first (docs/boards.md)
+# BOOT_ORDER_RPI3, BOOT_ORDER_RPI4, BOOT_ORDER_RPI5: what the board starts from, first to last (docs/netboot.md#order)
 # VERSION: the version that the firmware shows; default: from git describe
 # shellcheck source=lib.sh
 . "$(dirname "$0")/lib.sh"
@@ -62,6 +63,7 @@ cmd_build() {
   local flags option certs logo content=files SECURE_BOOT=0 SIGNED_BOOT=0 TPM=0 DEVICE_TREE=0 CONFIG='' tpm_bus=''
   [ $# -ge 1 ] || usage
   load_board "$1"; shift
+  valid_boot_order || die ".env: BOOT_ORDER_$(tr 'a-z-' 'A-Z_' <<< "$BOARD") has to be a list of network, sd, usb and nvme, each at most once"
   TARGET=RELEASE flags=$EDK2_FLAGS
   for option in "$@"; do
     case $option in
@@ -119,7 +121,7 @@ cmd_build() {
     --build-arg "BASE_IMAGE=$REGISTRY_DOCKER_IO/$BASE_DEBIAN" \
     --build-arg "BOARD=$BOARD" --build-arg "PLATFORM=$PLATFORM" --build-arg "TARGET=$TARGET" \
     --build-arg "VENDOR=$FIRMWARE_VENDOR" --build-arg "VERSION=$VERSION" --build-arg "EDK2_FLAGS=$flags" \
-    --build-arg "SETTINGS=$SETTINGS" --build-arg "NETWORK_DRIVER=$NETWORK_DRIVER" --build-arg "SOURCES=$SOURCES" \
+    --build-arg "SETTINGS=$SETTINGS" --build-arg "BOOT_ORDER=$BOOT_ORDER" --build-arg "NETWORK_DRIVER=$NETWORK_DRIVER" --build-arg "SOURCES=$SOURCES" \
     --build-arg "EDK2=$(pin "${SOURCES}_EDK2")" --build-arg "PLATFORMS=$(pin "${SOURCES}_PLATFORMS")" \
     --build-arg "NON_OSI=$(pin "${SOURCES}_NON_OSI")" \
     --build-arg "TFA=$(pin "${SOURCES}_TFA")" --build-arg "TFA_FLAGS=$TFA_FLAGS" \

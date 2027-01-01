@@ -758,16 +758,18 @@
     {
       "unique-id": "flow-network-boot",
       "name": "Start from the network",
-      "description": "A Raspberry Pi without storage starts a program from the network.",
+      "description": "A Raspberry Pi starts a program from the network, by default before it looks at its disks.",
       "metadata": {
         "use-cases": [
           "UC-2",
           "UC-3",
-          "UC-5"
+          "UC-5",
+          "UC-21"
         ],
         "decisions": [
           "ADR-4",
-          "ADR-6"
+          "ADR-6",
+          "ADR-20"
         ]
       },
       "transitions": [
@@ -790,7 +792,7 @@
         {
           "relationship-unique-id": "uefi-uses-ethernet",
           "sequence-number": 4,
-          "description": "Find the port, and make boot options for this board"
+          "description": "Find the port, make boot options for this board, and sort them like BOOT_ORDER"
         },
         {
           "relationship-unique-id": "uefi-asks-address",

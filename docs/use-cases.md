@@ -254,3 +254,20 @@ How: [Rules of main](../CONTRIBUTING.md#rules-of-main) and [Names](../CONTRIBUTI
 - `tests/unit.sh`: "names: refuses $branch, $title"
 
 Not tested: the rulesets on GitHub itself. They are files here, and somebody has to import them after every change.
+
+## UC-21: Choose the boot order of a board
+
+Every board starts from the network when it can, and only then from an SD card, USB or NVMe disk. A system that was installed on the disk
+does not change that. I can choose another order per board, and build again.
+
+How: `BOOT_ORDER_RPI3`, `BOOT_ORDER_RPI4` and `BOOT_ORDER_RPI5` in `.env`: [Order](netboot.md#order). Design: ADR-5, ADR-20.
+
+- `tests/netboot-inside.sh`: "a system on the disk: the network is first"
+- `tests/netboot-inside.sh`: "an installed system that put itself first: the network is first"
+- `tests/netboot-inside.sh`: "nothing on the network: the disk starts"
+- `tests/netboot-inside.sh`: "the order with NVMe first: the installed system starts"
+- `tests/netboot-inside.sh`: "another order after a rebuild, with the old settings: the disk is first"
+- `tests/unit.sh`: "$board: boot order"
+- `tests/unit.sh`: "the boot order of .env is for one board"
+
+Not tested: a real board with a real disk, SD cards and USB disks, and a program from the network that stops.
