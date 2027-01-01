@@ -98,7 +98,7 @@ Without the devcontainer: `task tools:install` (Homebrew on a Mac, fixed version
 
 ## Add a board
 
-Make `boards/<name>/board.env` and `boards/<name>/config.txt`; an existing board is the example. Add the name to the
-matrix in `.github/workflows/build.yml`. `SOURCES` is the prefix of the pins in `versions.env`, and `PLATFORM` the
+Make `boards/<name>/board.env` and `boards/<name>/config.txt`; an existing board is the example. Add `BOOT_ORDER_<NAME>` to
+`.env.example`, and the name to the matrix in `.github/workflows/build.yml`. `SOURCES` is the prefix of the pins in `versions.env`, and `PLATFORM` the
 folder in `edk2-platforms/Platform/RaspberryPi`. `NETWORK_DRIVER` is a folder in `builder/network`, when EDK2 has no driver
 for the Ethernet port.

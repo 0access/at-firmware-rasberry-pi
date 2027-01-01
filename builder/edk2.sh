@@ -20,5 +20,6 @@ build -a AARCH64 -t GCC -b "$TARGET" -n "$(nproc)" \
   -p "$dsc" \
   --pcd "gEfiMdeModulePkgTokenSpaceGuid.PcdFirmwareVendor=L$VENDOR" \
   --pcd "gEfiMdeModulePkgTokenSpaceGuid.PcdFirmwareVersionString=L$VERSION" \
+  --pcd "gRaspberryPiTokenSpaceGuid.PcdBootOrder=$BOOT_ORDER" \
   "${flags[@]}"
 install -D -m 0644 "Build/$PLATFORM/${TARGET}_GCC/FV/RPI_EFI.fd" /out/RPI_EFI.fd

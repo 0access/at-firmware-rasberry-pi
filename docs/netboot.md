@@ -14,6 +14,7 @@ settings does not help: the boot options in it contain the MAC address of that o
 | Standard firmware | This firmware |
 | --- | --- |
 | Does not look for network boot options by itself. It restarts to add them, which never ends without storage | Finds all boot options, network included, on every start |
+| Starts from a disk before the network | Starts in the order that you choose: the network first by default |
 | Keeps the boot options of the Raspberry Pi that the file came from | Replaces them by those of the Raspberry Pi it runs on |
 | Stops with a question when nothing starts | Keeps looking for devices and trying, until you press a key |
 | Settings are made on the screen | Defaults are in Git, in `boards/<name>/board.env` |
@@ -23,8 +24,35 @@ there is no SD card. Put them in `board.env` and build again.
 
 ## Order
 
-The firmware tries local disks first, then the network (PXE and HTTP, over IPv4 and IPv6). An empty disk is skipped, so a
-new machine goes to the network, and starts from its disk after the installation. Wipe the disk to install it again.
+`.env` has a list for every board of what it starts from, first to last. Change it and build again:
+
+```sh
+BOOT_ORDER_RPI4="network sd usb nvme"      # the default: ask the network first, then the disks
+BOOT_ORDER_RPI5="nvme network"             # start the system on the NVMe disk, and the network when there is none
+```
+
+The defaults are in `.env.example`. GitHub Actions does not have your `.env`, so the releases have the order of `.env.example`.
+
+| Name | What it is |
+| --- | --- |
+| `network` | PXE and HTTP, over IPv4 and IPv6, also with a USB adapter |
+| `sd` | SD card or eMMC |
+| `usb` | USB disk or stick |
+| `nvme` | NVMe disk. The Raspberry Pi 3 has none |
+
+What is not in the list, such as a disk over iSCSI, is still tried, but last. A disk without a system is skipped.
+
+The firmware sets this order on every start, also when it was saved in another order or an installed system put itself first. So the setup
+screen and `efibootmgr` only change the order within one kind of device. `BootNext` (`efibootmgr --bootnext`) still works, for one start.
+This is not the `BOOT_ORDER` in the EEPROM of the Raspberry Pi 4 and 5: that one says where the firmware itself comes from.
+
+With the network first, the server decides what a machine does:
+
+- **Install only once.** A server that always offers an installer installs the machine again on every start. Let it offer that only to
+  machines that have to be installed.
+- **Start from the disk.** The server gives no boot file, or its program stops with an error, such as `exit 1` in iPXE. A program that
+  stops without an error, such as `exit`, opens the setup screen: that is how EDK2 works, and we have not tested this step.
+- **Without a server** the start takes longer, because every network option has to give up before the disk gets its turn.
 
 ## Set it up
 

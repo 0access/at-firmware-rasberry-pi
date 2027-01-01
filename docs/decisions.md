@@ -196,3 +196,17 @@ Status: accepted
 - **Other options:** classic branch protection (one per branch, not in a file); naming rules in the ruleset itself (not certain to
   work on every GitHub plan); merge commits (a release would not be one commit).
 - **Result:** the files have to be imported by hand after a change. A new build in the workflow is also a new required check.
+
+## ADR-20: The boot order is a list per board, with the network first
+
+Status: accepted
+
+- **Why:** network boot is the main use case, and the server has to decide what a machine starts. EDK2 puts disks first, and an installed
+  system puts itself before everything else, so a machine with a system on its NVMe disk never asked the network again.
+- **Choice:** `BOOT_ORDER_<BOARD>` in `.env` lists the kinds of devices per board, by default the network first on every board. Our patch
+  `builder/patches/all/0002-boot-order-of-the-board.patch` sorts `BootOrder` like that on every start, with the list as a fixed value.
+- **Other options:** always the network first (no choice for machines that have to start without a server); a setting that is saved (the
+  saved one would win from a new build); only sorting when there are no saved settings (an installed system still goes first).
+- **Result:** another order needs a new build, as in ADR-5. It is in `.env` and not in `board.env`, because it depends on where
+  the board is used and not on the hardware; the releases use `.env.example`. With the network first, the server must not offer an installer to a machine
+  that is already installed, and without a server the start takes longer.

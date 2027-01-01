@@ -83,7 +83,7 @@ COPY --from=tfa /out /src/tfa
 # Logo.bmp, or nothing
 # hadolint ignore=DL3022
 COPY --from=logo-image / /src/logo
-ARG SOURCES PLATFORM TARGET EDK2_FLAGS SETTINGS NETWORK_DRIVER VENDOR VERSION TPM_BUS
+ARG SOURCES PLATFORM TARGET EDK2_FLAGS SETTINGS BOOT_ORDER NETWORK_DRIVER VENDOR VERSION TPM_BUS
 COPY builder/configure.py /usr/local/bin/configure
 COPY builder/edk2.sh /usr/local/bin/build-edk2
 RUN build-edk2

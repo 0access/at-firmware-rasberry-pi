@@ -10,16 +10,18 @@
 #   4. our drivers for the Ethernet ports of the Raspberry Pi 3B, 3B+ and 5 (builder/network) start it from the network. The
 #      chips of the 3B and 3B+ are played by usb-lan.py. For the 5 QEMU has another board with the same controller; what
 #      belongs to the RP1 chip around it (clocks, reset of the PHY) cannot be tested like this
+#   5. the boot order of the build (BOOT_ORDER): the network before an NVMe disk with a system on it, and that disk when the network
+#      has nothing. And the other way around with the other order, also with the settings that were saved with the first one
 #
 # BOOT_TIMEOUT: seconds to wait for each machine, default 90
 # shellcheck source=../scripts/lib.sh
 . "$(dirname "$0")/../scripts/lib.sh"
 FILES=${1:-build/emulator}
 require docker
-[ -f "$FILES/VERSAL_EFI.fd" ] || die "$FILES: no build (scripts/firmware.sh build-emulator)"
+[ -f "$FILES/QEMU_EFI_NVME.fd" ] || die "$FILES: no build (scripts/firmware.sh build-emulator)"
 
 test_image
 # The files go in through tar, so that it also works when Docker does not see this folder (devcontainer)
-COPYFILE_DISABLE=1 tar --no-xattrs -C "$FILES" -cf - QEMU_EFI.fd QEMU_VARS.fd VERSAL_EFI.fd |
+COPYFILE_DISABLE=1 tar --no-xattrs -C "$FILES" -cf - QEMU_EFI.fd QEMU_EFI_NVME.fd QEMU_VARS.fd VERSAL_EFI.fd |
   docker run --rm -i --network none -e "LIMIT=${BOOT_TIMEOUT:-90}" "$TEST_IMAGE" netboot || die "network boot failed"
 ok "network boot"
